@@ -541,6 +541,81 @@
     const INITIAL_TIME_SEC = 120.0;
     const TOTAL_ROUNDS = 19;
     const WIN_SCORE_TARGET = 10;
+    const TA_ICE_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' }
+      ],
+      iceCandidatePoolSize: 4
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        info: 'bg-zinc-900 border-zinc-700 text-zinc-100',
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500 text-amber-200',
+        error: 'bg-red-950/95 border-red-500 text-red-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function formatTime(sec) {
+      const safe = Math.max(0, Number(sec) || 0);
+      const mins = Math.floor(safe / 60);
+      const rem = (safe % 60).toFixed(1).padStart(4, '0');
+      return `${mins}:${rem}`;
+    }
+
+    function registerLocalActiveRoom(code) {
+      try {
+        const raw = localStorage.getItem(ACTIVE_ROOMS_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        map[code] = { code, createdAt: Date.now(), active: true };
+        localStorage.setItem(ACTIVE_ROOMS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function unregisterLocalActiveRoom(code) {
+      if (!code) return;
+      try {
+        const raw = localStorage.getItem(ACTIVE_ROOMS_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        delete map[code];
+        localStorage.setItem(ACTIVE_ROOMS_KEY, JSON.stringify(map));
+        localStorage.removeItem(STORAGE_KEY_PREFIX + code);
+      } catch (e) {}
+    }
+
+    function checkLocalActiveRoomExists(code) {
+      if (!code) return false;
+      try {
+        const raw = localStorage.getItem(ACTIVE_ROOMS_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        const entry = map[code];
+        if (!entry || !entry.active) return false;
+        // 超過 3 小時的舊紀錄視為已過期
+        if (Date.now() - (entry.createdAt || 0) > 3 * 60 * 60 * 1000) {
+          delete map[code];
+          localStorage.setItem(ACTIVE_ROOMS_KEY, JSON.stringify(map));
+          return false;
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
     let session = {
       role: null, // 'host' | 'cohost' | 'player'
@@ -915,12 +990,19 @@
       ensurePeerLoaded().then((ok) => {
         if (!ok || typeof Peer === 'undefined' || session.roomCode !== code) return;
         try {
-          taPeer = new Peer(PEER_PREFIX + code, { debug: 0 });
+          taPeer = new Peer(PEER_PREFIX + code, { debug: 0, config: TA_ICE_CONFIG });
+          taPeer.on('open', () => {
+            const dot = document.getElementById('p2p-dot');
+            const lbl = document.getElementById('p2p-label');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            if (lbl) lbl.textContent = `✅ 跨手機 P2P 直連已上線（房號 #${code}）`;
+          });
           taPeer.on('connection', (conn) => {
             const peerMeta = { conn, role: 'guest', team: null };
             taHostConnections.push(peerMeta);
             conn.on('open', () => {
-              conn.send({ type: 'SYNC_STATE', state: gameState });
+              // 只有房號完全吻合連入主機的客戶端才會收到此狀態並獲准進入
+              conn.send({ type: 'SYNC_STATE', verifiedRoom: code, state: gameState });
             });
             conn.on('data', (msg) => {
               if (!msg) return;
@@ -1022,11 +1104,21 @@
         if (!ok || typeof Peer === 'undefined') {
           if (checkLocalActiveRoomExists(rawCode)) {
             const saved = localStorage.getItem(STORAGE_KEY_PREFIX + rawCode);
-            gameState = saved ? JSON.parse(saved) : createInitialGameState(rawCode);
+            if (!saved) {
+              finishResetBtn();
+              showJoinWarning(`⚠️ 房間號碼 [${rawCode}] 尚未由主持人開啟！`);
+              return;
+            }
+            gameState = JSON.parse(saved);
+            if (gameState.roomCode !== rawCode) {
+              finishResetBtn();
+              showJoinWarning(`⚠️ 房間號碼不符，無法進入！`);
+              return;
+            }
             onRoomVerifiedAndConnected();
           } else {
             finishResetBtn();
-            showJoinWarning(`⚠️ 房間號碼 [${rawCode}] 不存在或主持人尚未開房！請向主持人確認正確房號。`);
+            showJoinWarning(`⚠️ 主持人尚未開啟房間 [${rawCode}]！必須由主持人先開房並輸入相同房號才可進入。`);
           }
           return;
         }
@@ -1034,7 +1126,7 @@
         let settled = false;
         cleanupNetwork();
         try {
-          taPeer = new Peer({ debug: 0 });
+          taPeer = new Peer({ debug: 0, config: TA_ICE_CONFIG });
         } catch (e) {
           finishResetBtn();
           showJoinWarning('⚠️ 連線模組啟動失敗，請重新整理後再試。');
@@ -1046,22 +1138,30 @@
           settled = true;
           if (checkLocalActiveRoomExists(rawCode)) {
             const saved = localStorage.getItem(STORAGE_KEY_PREFIX + rawCode);
-            gameState = saved ? JSON.parse(saved) : createInitialGameState(rawCode);
-            onRoomVerifiedAndConnected();
-          } else {
-            cleanupNetwork();
-            finishResetBtn();
-            showJoinWarning(`⚠️ 找不到房間 [${rawCode}]！主持人尚未開啟此房號，或房號輸入錯誤。`);
+            if (saved) {
+              gameState = JSON.parse(saved);
+              if (gameState.roomCode === rawCode) {
+                onRoomVerifiedAndConnected();
+                return;
+              }
+            }
           }
-        }, 4500);
+          cleanupNetwork();
+          finishResetBtn();
+          showJoinWarning(`⚠️ 找不到房間 [${rawCode}]！主持人並未開啟此房號，只有輸入與主持人相同的已開啟房號才可進入。`);
+        }, 6500);
 
         taPeer.on('open', () => {
           if (settled) return;
-          const conn = taPeer.connect(PEER_PREFIX + rawCode, { reliable: true });
+          const conn = taPeer.connect(PEER_PREFIX + rawCode, { reliable: true, serialization: 'json' });
           taClientConn = conn;
 
           conn.on('data', (msg) => {
             if (msg && msg.type === 'SYNC_STATE' && msg.state) {
+              // 嚴格核對回傳房號是否與輸入房號 100% 一致
+              if ((msg.state.roomCode || '').toUpperCase() !== rawCode) {
+                return;
+              }
               if (session.team && !localHold.active && (Date.now() - localHold.lastReleaseAt < 1500)) {
                 if (msg.state[session.team] && msg.state[session.team].holding && msg.state.round === gameState?.round) {
                   msg.state[session.team].holding = false;
@@ -1107,17 +1207,28 @@
             clearTimeout(timer);
             if (checkLocalActiveRoomExists(rawCode)) {
               const saved = localStorage.getItem(STORAGE_KEY_PREFIX + rawCode);
-              gameState = saved ? JSON.parse(saved) : createInitialGameState(rawCode);
-              onRoomVerifiedAndConnected();
-            } else {
-              cleanupNetwork();
-              finishResetBtn();
-              showJoinWarning(`⚠️ 找不到房間 [${rawCode}]！主持人尚未建立房間或房號輸入有誤。`);
+              if (saved) {
+                gameState = JSON.parse(saved);
+                if (gameState.roomCode === rawCode) {
+                  onRoomVerifiedAndConnected();
+                  return;
+                }
+              }
             }
+            cleanupNetwork();
+            finishResetBtn();
+            showJoinWarning(`⚠️ 找不到房間 [${rawCode}]！主持人並未開啟此房號，只有輸入與主持人相同的已開啟房號才可進入。`);
           }
         });
       });
     }
+
+    // 關閉分頁時若為主持人則自動註銷房間
+    window.addEventListener('pagehide', () => {
+      if (session.role === 'host' && session.roomCode) {
+        unregisterLocalActiveRoom(session.roomCode);
+      }
+    });
 
     // ================= 4. 狀態同步與放手防護 =================
     function sendLocalReconnectNotice(code, teamKey, teamName) {
