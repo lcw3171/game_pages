@@ -331,7 +331,7 @@
     </div>
   </header>
 
-  <!-- ================= VIEW 1: 玩家出價視角 (參加者自己可改名、顯示自己剩餘時間、隱藏分數) ================= -->
+  <!-- ================= VIEW 1: 玩家出價視角 ================= -->
   <main id="view-player" class="hidden flex-1 max-w-xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-center gap-4">
     <div class="glass-panel rounded-3xl p-5 border border-zinc-800 space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -469,7 +469,7 @@
     </div>
   </main>
 
-  <!-- ================= VIEW 3: 主持人／協作主持人後台控台（唯讀顯示入房玩家名稱與狀態） ================= -->
+  <!-- ================= VIEW 3: 主持人／協作主持人後台控台 ================= -->
   <main id="view-host" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
     <!-- 房間代碼與專屬邀請連結區 -->
     <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -492,7 +492,7 @@
       </div>
     </div>
 
-    <!-- 雙方即時入房狀態與機密數據監控（唯讀顯示參加者自訂名稱） -->
+    <!-- 雙方即時入房狀態與機密數據監控 -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="glass-panel rounded-2xl p-4 border-2 border-red-700/60 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -577,7 +577,60 @@
   </main>
 
   <script>
-// ... existing code ... -->
+    // ================= 1. 多源 PeerJS 載入與房間常數 =================
+    const PEER_PREFIX = 'ta-v2-room-';
+    const ACTIVE_ROOMS_KEY = 'ta_active_rooms_v2';
+    const STORAGE_KEY_PREFIX = 'ta_room_state_v2_';
+    const PEER_ICE_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' }
+      ]
+    };
+
+    let peerScriptPromise = null;
+    function ensurePeerJsReady() {
+      if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
+      if (peerScriptPromise) return peerScriptPromise;
+      const cdns = [
+        'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js',
+        'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+        'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+      ];
+      peerScriptPromise = new Promise((resolve) => {
+        let i = 0;
+        const loadNext = () => {
+          if (typeof window.Peer !== 'undefined') return resolve(true);
+          if (i >= cdns.length) return resolve(false);
+          const s = document.createElement('script');
+          s.src = cdns[i++];
+          s.async = true;
+          const t = setTimeout(() => { s.onload = null; s.onerror = null; loadNext(); }, 3000);
+          s.onload = () => { clearTimeout(t); resolve(typeof window.Peer !== 'undefined'); };
+          s.onerror = () => { clearTimeout(t); loadNext(); };
+          document.head.appendChild(s);
+        };
+        loadNext();
+      });
+      return peerScriptPromise;
+    }
+    ensurePeerJsReady();
+
+    // ================= 2. 狀態與連線管理 =================
+    let taPeer = null;
+    let taHostConnections = [];
+    let taClientConn = null;
+    let broadcastChannel = null;
+
+    let pendingJoinMode = 'player';
+    let selectedTeamDraft = 'red';
+    let session = { role: null, team: null, roomCode: '' };
+    const localHold = { active: false, team: null, startedAt: 0, lastReleaseAt: 0 };
+    let gameState = null;
+    let undoStack = [];
+
     let disconnectedTeamsMap = {};
     let isFreezeActive = false;
     let freezeSecondsLeft = 600;
@@ -586,7 +639,65 @@
     let heartbeatLoopTimer = null;
 
     function createInitialGameState(code) {
-// ... existing code ... -->
+      return {
+        roomCode: code,
+        round: 1,
+        maxRounds: 19,
+        phase: 'waiting',
+        countdownStart: null,
+        biddingStart: null,
+        lastResultText: '',
+        winnerTeam: null,
+        history: [],
+        freezeState: null,
+        updatedAt: Date.now(),
+        red: {
+          name: '紅方',
+          joined: false,
+          score: 0,
+          remaining: 120.0,
+          publicRemaining: 120.0,
+          holding: false,
+          lockedOut: false,
+          lastBid: null,
+          passIntent: false
+        },
+        blue: {
+          name: '藍方',
+          joined: false,
+          score: 0,
+          remaining: 120.0,
+          publicRemaining: 120.0,
+          holding: false,
+          lockedOut: false,
+          lastBid: null,
+          passIntent: false
+        }
+      };
+    }
+
+    function getFreezePayload() {
+      const entries = Object.values(disconnectedTeamsMap);
+      if (entries.length === 0) return null;
+      const earliest = entries.reduce((min, item) => Math.min(min, item.disconnectedAt), Date.now());
+      const elapsedSec = Math.floor((Date.now() - earliest) / 1000);
+      const secondsLeft = Math.max(0, 600 - elapsedSec);
+      return {
+        active: true,
+        names: entries.map(e => e.name),
+        secondsLeft
+      };
+    }
+
+    function handleTeamJoinedOrReconnectedOnHost(teamKey, incomingName) {
+      if (!gameState || (teamKey !== 'red' && teamKey !== 'blue')) return;
+      const wasJoined = Boolean(gameState[teamKey].joined);
+      gameState[teamKey].joined = true;
+      if (incomingName && String(incomingName).trim()) {
+        gameState[teamKey].name = String(incomingName).trim();
+      }
+      const displayName = gameState[teamKey].name || (teamKey === 'red' ? '紅方' : '藍方');
+
       if (disconnectedTeamsMap[teamKey] || disconnectedTeamsMap.sim) {
         delete disconnectedTeamsMap[teamKey];
         delete disconnectedTeamsMap.sim;
@@ -607,8 +718,172 @@
       renderAllUI();
     }
 
+    function handleTeamDisconnectedOnHost(teamKey) {
+      if (!gameState || (teamKey !== 'red' && teamKey !== 'blue')) return;
+      if (disconnectedTeamsMap[teamKey]) return;
+      const label = `${teamKey === 'red' ? '紅方' : '藍方'} (${gameState[teamKey].name})`;
+      disconnectedTeamsMap[teamKey] = {
+        team: teamKey,
+        name: label,
+        disconnectedAt: Date.now()
+      };
+      if (gameState.phase === 'countdown' || gameState.phase === 'bidding') {
+        gameState.phase = 'waiting';
+        gameState.countdownStart = null;
+        gameState.biddingStart = null;
+        gameState.red.holding = false;
+        gameState.blue.holding = false;
+      }
+      gameState.freezeState = getFreezePayload();
+      applyFreezeOverlay(gameState.freezeState.names, gameState.freezeState.secondsLeft);
+      showToast(`📡 ${label} 已斷線！全場凍結並啟動 10 分鐘重連倒數`, 'warning');
+      syncGameState();
+      renderAllUI();
+    }
+
     function leaveFromFreezeOverlay() {
-// ... existing code ... -->
+      leaveToLobby();
+    }
+
+    function updateFreezeCountdownLabel() {
+      const el = document.getElementById('disconnect-countdown');
+      if (!el) return;
+      const m = Math.floor(freezeSecondsLeft / 60);
+      const s = freezeSecondsLeft % 60;
+      el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function applyFreezeOverlay(namesList = ['參賽者'], secondsRemaining = 600) {
+      freezeSecondsLeft = Math.max(0, Math.floor(secondsRemaining));
+      const cleanNames = Array.isArray(namesList) && namesList.length > 0 ? namesList : ['參賽者'];
+      const activeCode = session.roomCode || (gameState && gameState.roomCode) || '----';
+      const overlay = document.getElementById('disconnect-overlay');
+      if (overlay) {
+        const codeEl = document.getElementById('disconnect-room-code');
+        const titleEl = document.getElementById('disconnect-overlay-title');
+        const namesEl = document.getElementById('disconnect-names-list');
+        const descEl = document.getElementById('disconnect-overlay-desc');
+        if (codeEl) codeEl.textContent = activeCode;
+        if (titleEl) {
+          titleEl.textContent = cleanNames.length > 1
+            ? `📡 共有 ${cleanNames.length} 位參賽者斷線 · 畫面已凍結`
+            : `📡 參賽者斷線（${cleanNames[0]}）· 畫面已凍結`;
+        }
+        if (namesEl) {
+          namesEl.innerHTML = cleanNames.map(n => `
+            <span class="px-3.5 py-1.5 rounded-full bg-red-950/90 border border-red-500/80 text-red-200 font-black text-sm sm:text-base">
+              ⚠️ ${n}
+            </span>
+          `).join('');
+        }
+        if (descEl) {
+          descEl.textContent = `目前有參賽者斷線，全場（主持人、協作主持與對手）畫面與計時已凍結。斷線玩家使用房號 [${activeCode}] 重新加入後，系統會自動恢復其剩餘時間與分數並解除凍結！`;
+        }
+        overlay.classList.remove('hidden', 'pointer-events-none');
+        overlay.style.display = 'flex';
+      }
+      updateFreezeCountdownLabel();
+
+      if (!isFreezeActive) {
+        isFreezeActive = true;
+        freezeTimerInterval = setInterval(() => {
+          freezeSecondsLeft = Math.max(0, freezeSecondsLeft - 1);
+          updateFreezeCountdownLabel();
+          if (freezeSecondsLeft <= 0) {
+            const el = document.getElementById('disconnect-countdown');
+            if (el) el.textContent = '00:00 (已逾 10 分鐘，仍凍結等待重連)';
+          }
+        }, 1000);
+      }
+    }
+
+    function clearFreezeOverlay() {
+      isFreezeActive = false;
+      freezeSecondsLeft = 600;
+      if (freezeTimerInterval) {
+        clearInterval(freezeTimerInterval);
+        freezeTimerInterval = null;
+      }
+      const overlay = document.getElementById('disconnect-overlay');
+      if (overlay) {
+        overlay.classList.add('hidden', 'pointer-events-none');
+        overlay.style.display = 'none';
+      }
+    }
+
+    function syncFreezeStateFromSnapshot(freezeObj) {
+      if (freezeObj && freezeObj.active) {
+        applyFreezeOverlay(freezeObj.names || ['參賽者'], freezeObj.secondsLeft ?? 600);
+      } else if (isFreezeActive) {
+        clearFreezeOverlay();
+        showToast('✅ 斷線參賽者已重新連線，比賽繼續！', 'success');
+      }
+    }
+
+    function formatTime(sec) {
+      const safe = Math.max(0, Number(sec) || 0);
+      const mins = Math.floor(safe / 60);
+      const rem = (safe % 60).toFixed(1).padStart(4, '0');
+      return `${mins}:${rem}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const palette = {
+        info: 'bg-zinc-900 border-zinc-700 text-zinc-100',
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500 text-amber-200',
+        error: 'bg-red-950/95 border-red-500 text-red-200'
+      };
+      const item = document.createElement('div');
+      item.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 ${palette[type] || palette.info}`;
+      item.textContent = message;
+      container.appendChild(item);
+      setTimeout(() => {
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(-6px)';
+        setTimeout(() => item.remove(), 300);
+      }, 3400);
+    }
+
+    function registerLocalActiveRoom(code) {
+      try {
+        const raw = localStorage.getItem(ACTIVE_ROOMS_KEY);
+        const map = raw ? JSON.parse(raw) : {};
+        map[code] = { code, updatedAt: Date.now() };
+        localStorage.setItem(ACTIVE_ROOMS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function unregisterLocalActiveRoom(code) {
+      try {
+        const raw = localStorage.getItem(ACTIVE_ROOMS_KEY);
+        if (!raw) return;
+        const map = JSON.parse(raw);
+        delete map[code];
+        localStorage.setItem(ACTIVE_ROOMS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function checkLocalActiveRoomExists(code) {
+      try {
+        const raw = localStorage.getItem(ACTIVE_ROOMS_KEY);
+        if (!raw) return false;
+        const map = JSON.parse(raw);
+        const entry = map[code];
+        if (!entry) return false;
+        if (Date.now() - (entry.updatedAt || 0) > 2 * 60 * 60 * 1000) {
+          delete map[code];
+          localStorage.setItem(ACTIVE_ROOMS_KEY, JSON.stringify(map));
+          return false;
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     function cleanupNetwork() {
       if (heartbeatLoopTimer) {
         clearInterval(heartbeatLoopTimer);
@@ -675,14 +950,151 @@
     }
 
     function buildInviteUrl(code) {
-// ... existing code ... -->
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('request_room', code);
+        return u.toString();
+      } catch (e) {
+        return `${window.location.origin}${window.location.pathname}?request_room=${encodeURIComponent(code)}`;
+      }
+    }
+
+    function copyTextFallback(text) {
+      const tmp = document.createElement('textarea');
+      tmp.value = text;
+      document.body.appendChild(tmp);
+      tmp.select();
+      tmp.setSelectionRange(0, 99999);
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(tmp);
+    }
+
+    function copyWaitingInviteUrl() {
+      const inp = document.getElementById('waiting-invite-url');
+      if (!inp) return;
+      copyTextFallback(inp.value);
+      showToast('📋 已複製專屬邀請連結！傳給參加者即可直接輸入名字加入', 'success');
+    }
+
+    function copyInviteUrl() {
+      const inp = document.getElementById('host-invite-url');
+      if (!inp) return;
+      copyTextFallback(inp.value);
+      showToast('📋 已複製專屬邀請連結！', 'success');
+    }
+
+    function toggleProjectorFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // ================= 3. 大廳導航與房號驗證 =================
+    function generateRoomCode4() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function clearJoinWarning() {
+      const box = document.getElementById('join-warning-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    function showJoinWarning(msg) {
+      const box = document.getElementById('join-warning-box');
+      const txt = document.getElementById('join-warning-text');
+      if (txt) txt.textContent = msg;
+      if (box) box.classList.remove('hidden');
+      showToast(msg, 'error');
+    }
+
+    function backToRoleStep() {
+      clearJoinWarning();
+      document.getElementById('lobby-step-waiting').classList.add('hidden');
+      document.getElementById('lobby-step-join').classList.add('hidden');
+      document.getElementById('lobby-step-role').classList.remove('hidden');
+    }
+
+    function openJoinAsPlayer() {
+      pendingJoinMode = 'player';
+      clearJoinWarning();
+      document.getElementById('join-step-title').textContent = '🎮 玩家加入房間';
+      document.getElementById('player-team-select-box').classList.remove('hidden');
+      document.getElementById('lobby-step-role').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.add('hidden');
+      document.getElementById('lobby-step-join').classList.remove('hidden');
+      selectPlayerTeam(selectedTeamDraft);
+    }
+
+    function openJoinAsCoHost() {
+      pendingJoinMode = 'cohost';
+      clearJoinWarning();
+      document.getElementById('join-step-title').textContent = '🎙️ 協作主持人進入';
+      document.getElementById('player-team-select-box').classList.add('hidden');
+      document.getElementById('lobby-step-role').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.add('hidden');
+      document.getElementById('lobby-step-join').classList.remove('hidden');
+    }
+
+    function quickJoinUrlRoom() {
+      const code = (document.getElementById('url-room-code-label')?.textContent || '').trim();
+      if (code && code !== '----') {
+        document.getElementById('join-room-input').value = code;
+      }
+      openJoinAsPlayer();
+    }
+
+    function selectPlayerTeam(team) {
+      selectedTeamDraft = team;
+      const redBtn = document.getElementById('pick-team-red');
+      const blueBtn = document.getElementById('pick-team-blue');
+      if (team === 'red') {
+        redBtn.className = 'p-4 rounded-2xl border-2 border-red-500 bg-red-950/40 text-left transition';
+        blueBtn.className = 'p-4 rounded-2xl border border-zinc-700 bg-zinc-900/70 text-left transition';
+      } else {
+        blueBtn.className = 'p-4 rounded-2xl border-2 border-blue-500 bg-blue-950/40 text-left transition';
+        redBtn.className = 'p-4 rounded-2xl border border-zinc-700 bg-zinc-900/70 text-left transition';
+      }
+    }
+
+    // 主持人點擊「主持人開房」直接產生 4 位數房號並進入等待室（不幫玩家改名）
+    function confirmHostCreateRoom() {
+      cleanupNetwork();
+      const code = generateRoomCode4();
+      session = { role: 'host', team: null, roomCode: code };
+      gameState = createInitialGameState(code);
+
+      try {
+        const inviteUrl = buildInviteUrl(code);
+        window.history.replaceState({}, '', inviteUrl);
+        document.getElementById('waiting-invite-url').value = inviteUrl;
+        document.getElementById('host-invite-url').value = inviteUrl;
+      } catch (e) {}
+
       registerLocalActiveRoom(code);
       setupLocalBroadcast(code);
       startHeartbeatMonitor();
       syncGameState();
 
       try {
-// ... existing code ... -->
+        if (typeof Peer !== 'undefined') {
+          taPeer = new Peer(PEER_PREFIX + code, { debug: 0, config: PEER_ICE_CONFIG });
+          taPeer.on('open', () => {
+            const lbl = document.getElementById('p2p-label');
+            if (lbl) lbl.textContent = `跨手機 P2P 已上線（房號 #${code}）`;
+          });
+          taPeer.on('connection', (conn) => {
+            const peerMeta = { conn, role: null, team: null };
+            taHostConnections.push(peerMeta);
+            conn.on('open', () => {
+              try { conn.send({ type: 'SYNC_STATE', state: gameState }); } catch (e) {}
+            });
             conn.on('data', (msg) => {
               if (!msg) return;
               if (msg.type === 'HEARTBEAT' && (msg.team === 'red' || msg.team === 'blue')) {
@@ -716,7 +1128,111 @@
               }
             });
             const onConnDrop = () => {
-// ... existing code ... -->
+              taHostConnections = taHostConnections.filter(c => c.conn !== conn);
+              if (peerMeta.role === 'player' && (peerMeta.team === 'red' || peerMeta.team === 'blue')) {
+                handleTeamDisconnectedOnHost(peerMeta.team);
+              }
+            };
+            conn.on('close', onConnDrop);
+            conn.on('error', onConnDrop);
+          });
+        }
+      } catch (e) {}
+
+      document.getElementById('lobby-step-role').classList.add('hidden');
+      document.getElementById('lobby-step-join').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.remove('hidden');
+      renderWaitingRoomUI();
+      showToast(`👑 房間 [${code}] 已建立！等待玩家輸入房號加入`, 'success');
+    }
+
+    function renderWaitingRoomUI() {
+      if (!gameState) return;
+      const codeEl = document.getElementById('waiting-room-code');
+      if (codeEl) codeEl.textContent = gameState.roomCode || session.roomCode || '----';
+
+      const redJoined = Boolean(gameState.red.joined);
+      const blueJoined = Boolean(gameState.blue.joined);
+      const count = (redJoined ? 1 : 0) + (blueJoined ? 1 : 0);
+
+      const countEl = document.getElementById('waiting-joined-count');
+      if (countEl) countEl.textContent = count;
+
+      const redSlot = document.getElementById('waiting-slot-red');
+      const redBadge = document.getElementById('waiting-red-badge');
+      const redNameEl = document.getElementById('waiting-red-player-name');
+      if (redSlot && redBadge && redNameEl) {
+        if (redJoined) {
+          redSlot.className = 'p-4 rounded-2xl bg-red-950/35 border-2 border-red-500 flex flex-col justify-between min-h-[88px]';
+          redBadge.textContent = '✅ 已加入';
+          redBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold';
+          redNameEl.textContent = gameState.red.name;
+          redNameEl.className = 'text-lg font-black text-white mt-2';
+        } else {
+          redSlot.className = 'p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]';
+          redBadge.textContent = '等待加入...';
+          redBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-500';
+          redNameEl.textContent = '尚未有玩家加入';
+          redNameEl.className = 'text-base font-black text-zinc-600 mt-2';
+        }
+      }
+
+      const blueSlot = document.getElementById('waiting-slot-blue');
+      const blueBadge = document.getElementById('waiting-blue-badge');
+      const blueNameEl = document.getElementById('waiting-blue-player-name');
+      if (blueSlot && blueBadge && blueNameEl) {
+        if (blueJoined) {
+          blueSlot.className = 'p-4 rounded-2xl bg-blue-950/35 border-2 border-blue-500 flex flex-col justify-between min-h-[88px]';
+          blueBadge.textContent = '✅ 已加入';
+          blueBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold';
+          blueNameEl.textContent = gameState.blue.name;
+          blueNameEl.className = 'text-lg font-black text-white mt-2';
+        } else {
+          blueSlot.className = 'p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]';
+          blueBadge.textContent = '等待加入...';
+          blueBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-500';
+          blueNameEl.textContent = '尚未有玩家加入';
+          blueNameEl.className = 'text-base font-black text-zinc-600 mt-2';
+        }
+      }
+    }
+
+    function hostStartFromWaitingRoom() {
+      if (!gameState) return;
+      enterInGameScreen('host');
+      showToast(`🚀 已進入主持控台（房號 #${gameState.roomCode}）`, 'success');
+    }
+
+    // 參加者／協作主持人嚴格驗證：主持人必須已開房且房號完全相同才放行
+    function confirmJoinWithRoomValidation() {
+      clearJoinWarning();
+      const rawCode = (document.getElementById('join-room-input')?.value || '').trim().toUpperCase();
+      if (rawCode.length < 4) {
+        showJoinWarning('⚠️ 請輸入主持人開啟的完整 4 位數房間號碼！');
+        return;
+      }
+
+      if (pendingJoinMode === 'player') {
+        const selfNameInput = (document.getElementById('player-custom-team-name')?.value || '').trim();
+        if (!selfNameInput) {
+          showJoinWarning('⚠️ 請先輸入你自己的顯示名稱 / 隊名！');
+          return;
+        }
+      }
+
+      const btn = document.getElementById('btn-submit-join');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `⏳ 正在核對房間 [${rawCode}]...`;
+      }
+
+      const finishResetBtn = () => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '驗證房號並進入 →';
+        }
+      };
+
       const onRoomVerifiedAndConnected = () => {
         finishResetBtn();
         session.roomCode = rawCode;
@@ -724,25 +1240,125 @@
         startHeartbeatMonitor();
 
         if (pendingJoinMode === 'cohost') {
-// ... existing code ... -->
-    window.addEventListener('pagehide', () => {
-      if (session.role === 'host' && session.roomCode) {
-        unregisterLocalActiveRoom(session.roomCode);
-      } else if (session.role === 'player' && session.roomCode && session.team) {
-        if (taClientConn && taClientConn.open) {
-          try { taClientConn.send({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
+          session.role = 'cohost';
+          session.team = null;
+          if (taClientConn && taClientConn.open) {
+            try { taClientConn.send({ type: 'REGISTER_PARTICIPANT', role: 'cohost' }); } catch (e) {}
+          }
+          enterInGameScreen('host');
+          showToast(`🎙️ 已驗證房號 [${rawCode}] 並以協作主持人身分進入`, 'success');
+        } else {
+          session.role = 'player';
+          session.team = selectedTeamDraft;
+          const customName = (document.getElementById('player-custom-team-name')?.value || '').trim();
+          gameState[selectedTeamDraft].joined = true;
+          gameState[selectedTeamDraft].name = customName;
+          document.getElementById('player-self-name-input').value = customName;
+
+          if (taClientConn && taClientConn.open) {
+            try {
+              taClientConn.send({
+                type: 'REGISTER_PARTICIPANT',
+                role: 'player',
+                team: selectedTeamDraft,
+                teamName: customName
+              });
+            } catch (e) {}
+          } else {
+            try {
+              localStorage.setItem('ta_reconnect_' + rawCode, JSON.stringify({ team: selectedTeamDraft, teamName: customName, ts: Date.now() }));
+            } catch (e) {}
+            if (broadcastChannel) {
+              try { broadcastChannel.postMessage({ type: 'LOCAL_RECONNECT', team: selectedTeamDraft, teamName: customName }); } catch (e) {}
+            }
+          }
+
+          syncGameState({ action: 'PLAYER_JOINED' });
+          enterInGameScreen('player');
+          showToast(`✅ 已成功加入房間 [${rawCode}]（${customName}）`, 'success');
         }
-        if (broadcastChannel) {
-          try { broadcastChannel.postMessage({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
+      };
+
+      const tryLocalFallbackVerify = () => {
+        const localExists = checkLocalActiveRoomExists(rawCode);
+        const savedRaw = localStorage.getItem(STORAGE_KEY_PREFIX + rawCode);
+        if (!localExists || !savedRaw) {
+          finishResetBtn();
+          showJoinWarning(`⚠️ 房間號碼 [${rawCode}] 不存在或主持人尚未開房！請確認輸入與主持人完全相同的 4 位數房號。`);
+          return;
         }
         try {
-          localStorage.setItem(`ta_leave_${session.roomCode}`, JSON.stringify({ team: session.team, ts: Date.now() }));
-        } catch (e) {}
-      }
-    });
+          const parsed = JSON.parse(savedRaw);
+          if (!parsed || (parsed.roomCode || '').toUpperCase() !== rawCode) {
+            finishResetBtn();
+            showJoinWarning(`⚠️ 房間號碼 [${rawCode}] 驗證失敗，請重新輸入！`);
+            return;
+          }
+          gameState = parsed;
+          onRoomVerifiedAndConnected();
+        } catch (e) {
+          finishResetBtn();
+          showJoinWarning(`⚠️ 房間 [${rawCode}] 讀取異常，請重新確認房號！`);
+        }
+      };
+
+      ensurePeerJsReady().then((ready) => {
+        if (!ready || typeof Peer === 'undefined') {
+          tryLocalFallbackVerify();
+          return;
+        }
+
+        let settled = false;
+        const failAndFallback = () => {
+          if (settled) return;
+          settled = true;
+          try { if (taPeer) { taPeer.destroy(); taPeer = null; } } catch (e) {}
+          tryLocalFallbackVerify();
+        };
+
+        const timer = setTimeout(() => {
+          failAndFallback();
+        }, 6500);
+
+        try {
+          taPeer = new Peer({ debug: 0, config: PEER_ICE_CONFIG });
+          taPeer.on('open', () => {
+            if (settled) return;
+            const conn = taPeer.connect(PEER_PREFIX + rawCode, { reliable: true, serialization: 'json' });
+            taClientConn = conn;
+            conn.on('data', (msg) => {
+              if (msg && msg.type === 'SYNC_STATE' && msg.state) {
+                if ((msg.state.roomCode || '').toUpperCase() !== rawCode) return;
+                if (session.team && !localHold.active && (Date.now() - localHold.lastReleaseAt < 1500)) {
+                  if (msg.state[session.team] && msg.state[session.team].holding && msg.state.round === gameState?.round) {
+                    msg.state[session.team].holding = false;
+                  }
+                }
+                gameState = msg.state;
+                try { localStorage.setItem(STORAGE_KEY_PREFIX + rawCode, JSON.stringify(gameState)); } catch (e) {}
+                if (!settled) {
+                  settled = true;
+                  clearTimeout(timer);
+                  onRoomVerifiedAndConnected();
+                } else {
+                  renderAllUI();
+                }
+              }
+            });
+            conn.on('error', () => { clearTimeout(timer); failAndFallback(); });
+          });
+          taPeer.on('error', () => { clearTimeout(timer); failAndFallback(); });
+        } catch (e) {
+          clearTimeout(timer);
+          failAndFallback();
+        }
+      });
+    }
 
     // ================= 4. 狀態同步與放手防護 =================
-// ... existing code ... -->
+    function setupLocalBroadcast(code) {
+      if (broadcastChannel) { try { broadcastChannel.close(); } catch (e) {} }
+      if (typeof BroadcastChannel !== 'undefined') {
         try {
           broadcastChannel = new BroadcastChannel('ta_bc_' + code);
           broadcastChannel.onmessage = (ev) => {
@@ -763,10 +1379,473 @@
               return;
             }
             if (ev.data.type === 'SYNC_STATE' && ev.data.state) {
-// ... existing code ... -->
+              const incomingState = ev.data.state;
+              if (session.team && !localHold.active && (Date.now() - localHold.lastReleaseAt < 1500)) {
+                if (incomingState[session.team] && incomingState[session.team].holding && incomingState.round === gameState?.round) {
+                  incomingState[session.team].holding = false;
+                }
+              }
+              gameState = incomingState;
+              renderAllUI();
+            }
+          };
+        } catch (e) {}
+      }
+    }
+
+    function applyRemoteMergeToHostState(incoming) {
+      if (!gameState || !incoming) return;
+      if (incoming.sourceTeam === 'red' || incoming.sourceTeam === 'blue') {
+        const t = incoming.sourceTeam;
+        const srcTeam = incoming.state && incoming.state[t];
+        if (srcTeam) {
+          gameState[t].joined = true;
+          if (srcTeam.name && srcTeam.name.trim()) {
+            gameState[t].name = srcTeam.name.trim();
+          }
+          gameState[t].passIntent = Boolean(srcTeam.passIntent);
+        }
+        if (incoming.action === 'HOLD_START') {
+          startHold(t);
+          return;
+        } else if (incoming.action === 'HOLD_END') {
+          endHold(t, incoming.releasedAt, incoming.clientBidSeconds);
+          return;
+        }
+      } else if (incoming.state) {
+        gameState = incoming.state;
+      }
+      syncGameState();
+      renderAllUI();
+    }
+
+    function syncGameState(extraMeta = null) {
+      if (!gameState || !session.roomCode) return;
+      gameState.updatedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY_PREFIX + session.roomCode, JSON.stringify(gameState)); } catch (e) {}
+      if (broadcastChannel) {
+        try { broadcastChannel.postMessage({ type: 'SYNC_STATE', state: gameState }); } catch (e) {}
+      }
+      if (session.role === 'host') {
+        taHostConnections = taHostConnections.filter(c => c && c.conn && c.conn.open);
+        taHostConnections.forEach(c => {
+          try { c.conn.send({ type: 'SYNC_STATE', state: gameState }); } catch (e) {}
+        });
+      } else if (taClientConn && taClientConn.open) {
+        try {
+          taClientConn.send({
+            type: 'CLIENT_SYNC',
+            sourceTeam: session.team || null,
+            action: extraMeta && extraMeta.action ? extraMeta.action : 'STATE_UPDATE',
+            releasedAt: extraMeta && extraMeta.releasedAt ? extraMeta.releasedAt : null,
+            clientBidSeconds: extraMeta && typeof extraMeta.clientBidSeconds === 'number' ? extraMeta.clientBidSeconds : null,
+            state: gameState
+          });
+        } catch (e) {}
+      }
+    }
+
+    window.addEventListener('pagehide', () => {
+      if (session.role === 'host' && session.roomCode) {
+        unregisterLocalActiveRoom(session.roomCode);
+      } else if (session.role === 'player' && session.roomCode && session.team) {
+        if (taClientConn && taClientConn.open) {
+          try { taClientConn.send({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
+        }
+        if (broadcastChannel) {
+          try { broadcastChannel.postMessage({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
+        }
+        try {
+          localStorage.setItem(`ta_leave_${session.roomCode}`, JSON.stringify({ team: session.team, ts: Date.now() }));
+        } catch (e) {}
+      }
+    });
+
+    // ================= 5. 按實觸發與放手鎖定 =================
+    function startHold(team) {
+      if (!gameState || !team || isFreezeActive) return;
+      if (gameState.phase === 'gameover' || gameState.phase === 'result') return;
+      const playerObj = gameState[team];
+      if (!playerObj || playerObj.lockedOut) return;
+
+      if (session.team === team) {
+        localHold.active = true;
+        localHold.team = team;
+        localHold.startedAt = Date.now();
+      }
+
+      playerObj.holding = true;
+
+      if (gameState.phase === 'waiting' && gameState.red.holding && gameState.blue.holding) {
+        gameState.phase = 'countdown';
+        gameState.countdownStart = Date.now();
+      }
+
+      syncGameState({ action: 'HOLD_START' });
+      renderAllUI();
+    }
+
+    function endHold(team, remoteReleasedAt = null, remoteClientBid = null) {
+      if (!gameState || !team) return;
+
+      let localElapsedSec = null;
+      if (session.team === team) {
+        if (localHold.active && localHold.startedAt > 0) {
+          localElapsedSec = Math.max(0.1, Number(((Date.now() - localHold.startedAt) / 1000).toFixed(1)));
+        }
+        localHold.active = false;
+        localHold.team = null;
+        localHold.startedAt = 0;
+        localHold.lastReleaseAt = Date.now();
+      }
+
+      const playerObj = gameState[team];
+      if (!playerObj) return;
+      const wasHolding = Boolean(playerObj.holding);
+      playerObj.holding = false;
+      const now = remoteReleasedAt || Date.now();
+
+      const inCountdownGrace = gameState.phase === 'countdown' && gameState.countdownStart && (now - gameState.countdownStart >= 2700);
+      const isBiddingActive = gameState.phase === 'bidding' || inCountdownGrace;
+
+      if (gameState.phase === 'countdown' && !inCountdownGrace) {
+        gameState.phase = 'waiting';
+        gameState.countdownStart = null;
+        syncGameState({ action: 'HOLD_END', releasedAt: now });
+        renderAllUI();
+        return;
+      }
+
+      if (isBiddingActive) {
+        if (gameState.phase === 'countdown') {
+          gameState.phase = 'bidding';
+          if (!gameState.biddingStart) gameState.biddingStart = now - 100;
+        }
+        if ((wasHolding || playerObj.lastBid === null) && !playerObj.lockedOut) {
+          let bidVal = 0;
+          if (playerObj.passIntent) {
+            bidVal = 0;
+          } else if (typeof remoteClientBid === 'number' && remoteClientBid > 0) {
+            bidVal = Math.min(playerObj.remaining, remoteClientBid);
+          } else if (gameState.biddingStart) {
+            const elapsed = Math.max(0.1, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
+            bidVal = Math.min(playerObj.remaining, elapsed);
+          } else if (typeof localElapsedSec === 'number') {
+            bidVal = Math.min(playerObj.remaining, localElapsedSec);
+          } else {
+            bidVal = 0.1;
+          }
+          bidVal = Number(bidVal.toFixed(1));
+          playerObj.lastBid = bidVal;
+          playerObj.remaining = Math.max(0, Number((playerObj.remaining - bidVal).toFixed(1)));
+        }
+        playerObj.lockedOut = true;
+
+        const redDone = !gameState.red.holding && (gameState.red.lockedOut || gameState.red.lastBid !== null);
+        const blueDone = !gameState.blue.holding && (gameState.blue.lockedOut || gameState.blue.lastBid !== null);
+        if (redDone && blueDone) {
+          settleRound();
+        } else {
+          syncGameState({ action: 'HOLD_END', releasedAt: now, clientBidSeconds: playerObj.lastBid });
+          renderAllUI();
+        }
+        return;
+      }
+
+      syncGameState({ action: 'HOLD_END', releasedAt: now });
+      renderAllUI();
+    }
+
+    function settleRound() {
+      if (!gameState || gameState.phase === 'result' || gameState.phase === 'gameover') return;
+      undoStack.push(JSON.parse(JSON.stringify(gameState)));
+
+      const rBid = gameState.red.lastBid !== null ? gameState.red.lastBid : 0;
+      const bBid = gameState.blue.lastBid !== null ? gameState.blue.lastBid : 0;
+
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+      gameState.red.lockedOut = true;
+      gameState.blue.lockedOut = true;
+
+      let winner = 'draw';
+      let resultDesc = '';
+
+      if (rBid > bBid) {
+        winner = 'red';
+        gameState.red.score += 1;
+        gameState.red.publicRemaining = gameState.red.remaining;
+        resultDesc = `🏆 ${gameState.red.name} 得標（+1 分 · 公開剩餘 ${formatTime(gameState.red.publicRemaining)}）`;
+      } else if (bBid > rBid) {
+        winner = 'blue';
+        gameState.blue.score += 1;
+        gameState.blue.publicRemaining = gameState.blue.remaining;
+        resultDesc = `🏆 ${gameState.blue.name} 得標（+1 分 · 公開剩餘 ${formatTime(gameState.blue.publicRemaining)}）`;
+      } else {
+        resultDesc = `⚖️ 雙方出價相同，本回合無人得標`;
+      }
+
+      gameState.history.push({
+        round: gameState.round,
+        winner,
+        winnerName: winner === 'red' ? gameState.red.name : winner === 'blue' ? gameState.blue.name : '平手',
+        redBid: rBid,
+        blueBid: bBid
+      });
+
+      gameState.lastResultText = resultDesc;
+      gameState.red.passIntent = false;
+      gameState.blue.passIntent = false;
+      const passToggle = document.getElementById('player-pass-toggle');
+      if (passToggle) passToggle.checked = false;
+
+      if (gameState.red.score >= 10 || gameState.blue.score >= 10 || gameState.round >= gameState.maxRounds) {
+        gameState.phase = 'gameover';
+        if (gameState.red.score > gameState.blue.score) gameState.winnerTeam = 'red';
+        else if (gameState.blue.score > gameState.red.score) gameState.winnerTeam = 'blue';
+        else gameState.winnerTeam = 'draw';
+      } else {
+        gameState.phase = 'result';
+      }
+
+      syncGameState();
+      renderAllUI();
+    }
+
+    function hostUnlockNextRound() {
+      if (!gameState) return;
+      if (gameState.phase === 'gameover') {
+        showToast('比賽已分出最終勝負！若要重玩請按「重新開始整場比賽」', 'info');
+        return;
+      }
+      if (gameState.phase === 'result') {
+        gameState.round += 1;
+      }
+      gameState.phase = 'waiting';
+      gameState.countdownStart = null;
+      gameState.biddingStart = null;
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+      gameState.red.lockedOut = false;
+      gameState.blue.lockedOut = false;
+      gameState.red.lastBid = null;
+      gameState.blue.lastBid = null;
+      gameState.red.passIntent = false;
+      gameState.blue.passIntent = false;
+      localHold.active = false;
+      localHold.team = null;
+      localHold.startedAt = 0;
+
+      syncGameState();
+      renderAllUI();
+      showToast(`🔓 已解鎖！進入第 ${gameState.round} 回合，雙方可重新按實競投`, 'success');
+    }
+
+    function bindHoldControls() {
+      const btn = document.getElementById('holdButton');
+      if (!btn) return;
+      const onPress = (e) => {
+        if (e.cancelable) e.preventDefault();
+        if (session.team && !localHold.active) {
+          startHold(session.team);
+        }
+      };
+      const onRelease = () => {
+        const targetTeam = localHold.team || session.team;
+        if (localHold.active || (targetTeam && gameState && gameState[targetTeam]?.holding)) {
+          endHold(targetTeam);
+        }
+      };
+
+      btn.addEventListener('pointerdown', onPress);
+      btn.addEventListener('touchstart', onPress, { passive: false });
+      btn.addEventListener('mousedown', onPress);
+
+      window.addEventListener('pointerup', onRelease);
+      window.addEventListener('pointercancel', onRelease);
+      window.addEventListener('touchend', onRelease);
+      window.addEventListener('touchcancel', onRelease);
+      window.addEventListener('mouseup', onRelease);
+      window.addEventListener('blur', onRelease);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) onRelease();
+      });
+    }
+
+    setInterval(() => {
+      if (!gameState || isFreezeActive) return;
+      const now = Date.now();
+      if (gameState.phase === 'countdown' && gameState.countdownStart) {
+        if (now - gameState.countdownStart >= 3000) {
+          gameState.phase = 'bidding';
+          gameState.biddingStart = now;
+          if (localHold.active && session.team && gameState[session.team] && !gameState[session.team].lockedOut) {
+            gameState[session.team].holding = true;
+          }
+          syncGameState();
+        }
+        renderAllUI();
+      } else if (gameState.phase === 'bidding') {
+        const elapsed = (now - gameState.biddingStart) / 1000;
+        if (gameState.red.holding && !gameState.red.lockedOut && elapsed >= gameState.red.remaining) {
+          endHold('red', now);
+          return;
+        }
+        if (gameState.blue.holding && !gameState.blue.lockedOut && elapsed >= gameState.blue.remaining) {
+          endHold('blue', now);
+          return;
+        }
+        if (!gameState.red.holding && !gameState.blue.holding && (gameState.red.lockedOut || gameState.red.lastBid !== null) && (gameState.blue.lockedOut || gameState.blue.lastBid !== null)) {
+          settleRound();
+          return;
+        }
+        renderAllUI();
+      }
+    }, 80);
+
     // ================= 6. 主持人／協作主持人場控 =================
     function hostSimulateAiRound() {
-// ... existing code ... -->
+      if (!gameState || gameState.phase === 'gameover') return;
+      if (gameState.phase === 'result') {
+        hostUnlockNextRound();
+      }
+      const rBid = Math.min(gameState.red.remaining, Number((Math.random() * 14 + 1).toFixed(1)));
+      const bBid = Math.min(gameState.blue.remaining, Number((Math.random() * 14 + 1).toFixed(1)));
+      gameState.red.lastBid = rBid;
+      gameState.blue.lastBid = bBid;
+      gameState.red.remaining = Math.max(0, Number((gameState.red.remaining - rBid).toFixed(1)));
+      gameState.blue.remaining = Math.max(0, Number((gameState.blue.remaining - bBid).toFixed(1)));
+      settleRound();
+    }
+
+    function hostUndoRound() {
+      if (undoStack.length === 0) {
+        showToast('沒有上一回合紀錄可返回！', 'warning');
+        return;
+      }
+      gameState = undoStack.pop();
+      gameState.phase = 'waiting';
+      gameState.countdownStart = null;
+      gameState.biddingStart = null;
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+      gameState.red.lockedOut = false;
+      gameState.blue.lockedOut = false;
+      gameState.red.lastBid = null;
+      gameState.blue.lastBid = null;
+      syncGameState();
+      renderAllUI();
+      showToast('↩️ 已還原至上一回合', 'info');
+    }
+
+    function hostResetRound() {
+      if (!gameState) return;
+      gameState.phase = 'waiting';
+      gameState.countdownStart = null;
+      gameState.biddingStart = null;
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+      gameState.red.lockedOut = false;
+      gameState.blue.lockedOut = false;
+      gameState.red.lastBid = null;
+      gameState.blue.lastBid = null;
+      localHold.active = false;
+      localHold.team = null;
+      localHold.startedAt = 0;
+      syncGameState();
+      renderAllUI();
+      showToast('🔄 已重設本回合狀態並解鎖按鈕', 'info');
+    }
+
+    function hostSimulateDisconnect() {
+      if (!gameState) return;
+      if (isFreezeActive) {
+        disconnectedTeamsMap = {};
+        gameState.freezeState = null;
+        clearFreezeOverlay();
+        syncGameState();
+        showToast('🔄 已模擬重連成功，解除凍結！', 'success');
+      } else {
+        disconnectedTeamsMap.sim = { team: 'sim', name: '模擬斷線參賽者', disconnectedAt: Date.now() };
+        gameState.freezeState = getFreezePayload();
+        applyFreezeOverlay(gameState.freezeState.names, gameState.freezeState.secondsLeft);
+        syncGameState();
+      }
+    }
+
+    function hostResetFullMatch() {
+      if (!gameState) return;
+      const rName = gameState.red.name;
+      const bName = gameState.blue.name;
+      const rJoined = gameState.red.joined;
+      const bJoined = gameState.blue.joined;
+      undoStack = [];
+      gameState = createInitialGameState(session.roomCode);
+      gameState.red.name = rName;
+      gameState.blue.name = bName;
+      gameState.red.joined = rJoined;
+      gameState.blue.joined = bJoined;
+      syncGameState();
+      renderAllUI();
+      showToast('⚠️ 已重新開始整場比賽', 'warning');
+    }
+
+    function playerUpdateOwnName(newName) {
+      if (!gameState || !session.team) return;
+      const trimmed = (newName || '').trim();
+      if (!trimmed) return;
+      gameState[session.team].name = trimmed;
+      syncGameState();
+      renderAllUI();
+    }
+
+    function togglePassIntent(checked) {
+      if (!gameState || !session.team) return;
+      gameState[session.team].passIntent = Boolean(checked);
+      syncGameState();
+      renderAllUI();
+    }
+
+    // ================= 7. 畫面切換與渲染 =================
+    function enterInGameScreen(defaultTab) {
+      document.getElementById('view-lobby').classList.add('hidden');
+      document.getElementById('in-game-header').classList.remove('hidden');
+      document.getElementById('top-room-code').textContent = session.roomCode;
+
+      const badge = document.getElementById('top-role-badge');
+      const tabPlayer = document.getElementById('tab-player');
+      const tabProj = document.getElementById('tab-projector');
+      const tabHost = document.getElementById('tab-host');
+
+      if (session.role === 'player') {
+        badge.textContent = session.team === 'red' ? '🔴 紅方玩家' : '🔵 藍方玩家';
+        tabPlayer.style.display = 'inline-block';
+        tabProj.style.display = 'inline-block';
+        tabHost.style.display = 'none';
+      } else {
+        badge.textContent = session.role === 'host' ? '👑 主持人' : '🎙️ 協作主持';
+        tabPlayer.style.display = 'none';
+        tabProj.style.display = 'inline-block';
+        tabHost.style.display = 'inline-block';
+      }
+
+      switchView(defaultTab);
+    }
+
+    function switchView(view) {
+      ['player', 'projector', 'host'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        const tab = document.getElementById('tab-' + v);
+        if (el) el.classList.toggle('hidden', v !== view);
+        if (tab) {
+          tab.className = v === view
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black transition'
+            : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition';
+        }
+      });
+      renderAllUI();
+    }
+
     function leaveToLobby() {
       if (session.role === 'player' && session.roomCode && session.team) {
         if (taClientConn && taClientConn.open) {
@@ -791,7 +1870,120 @@
     }
 
     function renderAllUI() {
-// ... existing code ... -->
+      if (!gameState) return;
+      const now = Date.now();
+      syncFreezeStateFromSnapshot(gameState.freezeState);
+
+      if (!document.getElementById('lobby-step-waiting').classList.contains('hidden')) {
+        renderWaitingRoomUI();
+      }
+
+      if (session.team && gameState[session.team]) {
+        const me = gameState[session.team];
+        const opp = gameState[session.team === 'red' ? 'blue' : 'red'];
+        document.getElementById('player-team-dot').className = `w-3.5 h-3.5 rounded-full shrink-0 ${session.team === 'red' ? 'bg-red-500' : 'bg-blue-500'}`;
+        document.getElementById('player-round-label').textContent = gameState.round;
+        document.getElementById('player-own-remaining').textContent = formatTime(me.remaining);
+
+        let myUsedSeconds = 0.0;
+        if (me.lastBid !== null && me.lastBid !== undefined) {
+          myUsedSeconds = Number(me.lastBid);
+        } else if (gameState.phase === 'bidding' && me.holding && !me.lockedOut && gameState.biddingStart) {
+          myUsedSeconds = Math.min(me.remaining, Math.max(0.1, Number(((now - gameState.biddingStart) / 1000).toFixed(1))));
+        }
+        const usedValEl = document.getElementById('player-own-used-val');
+        const usedBadgeEl = document.getElementById('player-own-used-badge');
+        if (usedValEl && usedBadgeEl) {
+          usedValEl.textContent = `${myUsedSeconds.toFixed(1)} 秒`;
+          if (me.lockedOut || gameState.phase === 'result' || gameState.phase === 'gameover') {
+            usedValEl.className = 'font-number font-black text-amber-400';
+            usedBadgeEl.className = 'mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/60 text-xs sm:text-sm font-bold text-amber-200';
+          } else if (gameState.phase === 'bidding' && me.holding) {
+            usedValEl.className = 'font-number font-black text-emerald-400';
+            usedBadgeEl.className = 'mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/60 text-xs sm:text-sm font-bold text-emerald-200';
+          } else {
+            usedValEl.className = 'font-number font-black text-zinc-400';
+            usedBadgeEl.className = 'mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-xs sm:text-sm font-bold text-zinc-400';
+          }
+        }
+
+        const banner = document.getElementById('player-status-banner');
+        const btn = document.getElementById('holdButton');
+        const mainTxt = document.getElementById('hold-btn-main-text');
+        const subTxt = document.getElementById('hold-btn-sub-text');
+
+        const baseColor = session.team === 'red'
+          ? 'from-red-600 to-red-800 border-red-400/60'
+          : 'from-blue-600 to-blue-800 border-blue-400/60';
+
+        if (gameState.phase === 'gameover') {
+          btn.disabled = true;
+          banner.textContent = `🏁 比賽結束！請查看投影大螢幕最終結果`;
+          mainTxt.textContent = '比賽已結束';
+          subTxt.textContent = '按鈕已鎖定';
+          btn.className = 'hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-zinc-900 border-2 border-zinc-700 text-zinc-500 shadow-2xl flex flex-col items-center justify-center gap-2 cursor-not-allowed';
+        } else if (gameState.phase === 'result') {
+          btn.disabled = true;
+          const myResultBidText = me.lastBid !== null ? ` ｜ 你本回合已用 ${me.lastBid.toFixed(1)} 秒` : '';
+          banner.textContent = `${gameState.lastResultText}${myResultBidText} · 等待主持人解鎖下一回合`;
+          mainTxt.textContent = me.lastBid !== null ? `🔒 已鎖定（本回合用時 ${me.lastBid.toFixed(1)} 秒）` : '🔒 本回合已結束 · 等待主持人解鎖';
+          subTxt.textContent = '禁止再次競投，請等待主持人解鎖下一回合';
+          btn.className = 'hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-zinc-900 border-2 border-amber-500/40 text-amber-300/70 shadow-2xl flex flex-col items-center justify-center gap-2 cursor-not-allowed';
+        } else if (me.lockedOut) {
+          btn.disabled = true;
+          const bidStr = me.lastBid !== null ? `${me.lastBid.toFixed(1)} 秒` : '已鎖定';
+          banner.textContent = `🔒 你已放手鎖定（本回合已用 ${bidStr}），等待對手放手並由主持人解鎖...`;
+          mainTxt.textContent = `🔒 已鎖定出價（本回合已用 ${bidStr}）`;
+          subTxt.textContent = '不可再次按實，等待主持人解鎖';
+          btn.className = 'hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-zinc-900 border-2 border-zinc-700 text-zinc-400 shadow-2xl flex flex-col items-center justify-center gap-2 cursor-not-allowed';
+        } else if (gameState.phase === 'countdown') {
+          btn.disabled = false;
+          const left = Math.max(0, 3 - (now - gameState.countdownStart) / 1000).toFixed(1);
+          banner.textContent = `⏱️ 雙方已按實！${left} 秒後正式開始計時（請繼續按住勿放）`;
+          mainTxt.textContent = `準備倒數 ${left}s`;
+          subTxt.textContent = '倒數結束後放手即完成出價';
+          btn.className = `hold-pad is-holding w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-gradient-to-b from-amber-500 to-orange-700 border-2 border-amber-300 text-white shadow-2xl flex flex-col items-center justify-center gap-2`;
+        } else if (gameState.phase === 'bidding') {
+          btn.disabled = false;
+          if (me.holding) {
+            banner.textContent = `🔥 同步計時中 · 放手即鎖定出價`;
+            mainTxt.textContent = me.passIntent ? '按實中（放手即 0.0s 棄標）' : '按實計時中（放手即出價）';
+            subTxt.textContent = '放開手指立即停止計時並鎖定';
+            btn.className = `hold-pad is-holding w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-gradient-to-b from-emerald-500 to-emerald-800 border-2 border-emerald-300 text-white shadow-2xl flex flex-col items-center justify-center gap-2`;
+          } else {
+            banner.textContent = `⚡ 競投進行中！請按實按鈕`;
+            mainTxt.textContent = '按實開始競投';
+            subTxt.textContent = '按下後開始計時';
+            btn.className = `hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-gradient-to-b ${baseColor} border-2 text-white shadow-2xl flex flex-col items-center justify-center gap-2`;
+          }
+        } else {
+          btn.disabled = false;
+          if (me.holding) {
+            banner.textContent = opp.holding ? '🔥 雙方已同時按實！' : `⏳ 你已按實！等待對手（${opp.name}）同時按實觸發開始...`;
+            mainTxt.textContent = '已按實 · 等待對手';
+            subTxt.textContent = '請保持按住直到倒數開始';
+            btn.className = `hold-pad is-holding w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-gradient-to-b from-amber-500 to-orange-700 border-2 border-amber-300 text-white shadow-2xl flex flex-col items-center justify-center gap-2`;
+          } else {
+            banner.textContent = opp.holding ? `⚡ 對手（${opp.name}）已按實！請立即按實按鈕觸發開始` : '請雙方同時按實下方按鈕開始本回合';
+            mainTxt.textContent = '按實開始競投';
+            subTxt.textContent = '雙方同時按下後開始同步計時';
+            btn.className = `hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-gradient-to-b ${baseColor} border-2 text-white shadow-2xl flex flex-col items-center justify-center gap-2`;
+          }
+        }
+      }
+
+      document.getElementById('proj-round').textContent = gameState.round;
+      document.getElementById('proj-room-code').textContent = gameState.roomCode;
+      document.getElementById('proj-red-name').textContent = gameState.red.name;
+      document.getElementById('proj-blue-name').textContent = gameState.blue.name;
+      document.getElementById('proj-red-score').textContent = gameState.red.score;
+      document.getElementById('proj-blue-score').textContent = gameState.blue.score;
+      document.getElementById('proj-red-public-time').textContent = formatTime(gameState.red.publicRemaining);
+      document.getElementById('proj-blue-public-time').textContent = formatTime(gameState.blue.publicRemaining);
+
+      document.getElementById('proj-red-hold-badge').textContent = gameState.red.lockedOut ? '🔒 已鎖定' : gameState.red.holding ? '🔥 按實中' : '未按實';
+      document.getElementById('proj-blue-hold-badge').textContent = gameState.blue.lockedOut ? '🔒 已鎖定' : gameState.blue.holding ? '🔥 按實中' : '未按實';
+
       const projBanner = document.getElementById('proj-center-banner');
       const settleCard = document.getElementById('proj-settlement-card');
       const settleText = document.getElementById('proj-settlement-text');
@@ -833,7 +2025,106 @@
       }
 
       const histGrid = document.getElementById('proj-history-grid');
-// ... existing code ... -->
+      if (histGrid) {
+        const rows = [];
+        for (let r = 1; r <= 19; r++) {
+          const h = gameState.history.find(item => item.round === r);
+          if (h) {
+            const cls = h.winner === 'red'
+              ? 'bg-red-950/75 border-red-600/80 text-red-200'
+              : h.winner === 'blue'
+                ? 'bg-blue-950/75 border-blue-600/80 text-blue-200'
+                : 'bg-zinc-900 border-zinc-700 text-zinc-300';
+            rows.push(`
+              <div class="px-1.5 py-0.5 rounded border ${cls} flex items-center justify-between text-[10px] sm:text-xs font-bold min-h-0 overflow-hidden">
+                <span class="font-number opacity-80 shrink-0">R${r}</span>
+                <span class="truncate mx-1 font-black">${h.winnerName}</span>
+                <span class="font-number text-[10px] opacity-75 shrink-0">${h.winner === 'draw' ? '平手' : '得標'}</span>
+              </div>
+            `);
+          } else {
+            rows.push(`
+              <div class="px-1.5 py-0.5 rounded border border-zinc-800/70 bg-zinc-900/35 flex items-center justify-between text-[10px] sm:text-xs text-zinc-600 min-h-0 overflow-hidden">
+                <span class="font-number">R${r}</span>
+                <span>--</span>
+              </div>
+            `);
+          }
+        }
+        histGrid.innerHTML = rows.join('');
+      }
+
+      document.getElementById('host-room-code-big').textContent = gameState.roomCode;
+      document.getElementById('host-invite-url').value = buildInviteUrl(gameState.roomCode);
+
+      document.getElementById('host-display-red-name').textContent = gameState.red.name;
+      const redJoinTag = document.getElementById('host-red-joined-tag');
+      if (redJoinTag) {
+        redJoinTag.textContent = gameState.red.joined ? '已入房' : '未入房';
+        redJoinTag.className = gameState.red.joined
+          ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/60 text-[10px] font-bold shrink-0'
+          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0';
+      }
+
+      document.getElementById('host-display-blue-name').textContent = gameState.blue.name;
+      const blueJoinTag = document.getElementById('host-blue-joined-tag');
+      if (blueJoinTag) {
+        blueJoinTag.textContent = gameState.blue.joined ? '已入房' : '未入房';
+        blueJoinTag.className = gameState.blue.joined
+          ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/60 text-[10px] font-bold shrink-0'
+          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0';
+      }
+
+      document.getElementById('host-red-score').textContent = gameState.red.score;
+      document.getElementById('host-blue-score').textContent = gameState.blue.score;
+
+      const liveBidSec = gameState.phase === 'bidding' && gameState.biddingStart ? Math.max(0, (now - gameState.biddingStart) / 1000) : 0;
+      const rLiveRem = gameState.red.holding && !gameState.red.lockedOut ? Math.max(0, gameState.red.remaining - liveBidSec) : gameState.red.remaining;
+      const bLiveRem = gameState.blue.holding && !gameState.blue.lockedOut ? Math.max(0, gameState.blue.remaining - liveBidSec) : gameState.blue.remaining;
+
+      const rUsedStr = gameState.red.lastBid !== null
+        ? ` (用 ${gameState.red.lastBid.toFixed(1)}s)`
+        : (gameState.red.holding && !gameState.red.lockedOut && gameState.phase === 'bidding' ? ` (用 ${Math.min(gameState.red.remaining, liveBidSec).toFixed(1)}s)` : '');
+      const bUsedStr = gameState.blue.lastBid !== null
+        ? ` (用 ${gameState.blue.lastBid.toFixed(1)}s)`
+        : (gameState.blue.holding && !gameState.blue.lockedOut && gameState.phase === 'bidding' ? ` (用 ${Math.min(gameState.blue.remaining, liveBidSec).toFixed(1)}s)` : '');
+
+      document.getElementById('host-red-real').textContent = formatTime(rLiveRem) + rUsedStr;
+      document.getElementById('host-blue-real').textContent = formatTime(bLiveRem) + bUsedStr;
+      document.getElementById('host-red-pub').textContent = formatTime(gameState.red.publicRemaining);
+      document.getElementById('host-blue-pub').textContent = formatTime(gameState.blue.publicRemaining);
+      document.getElementById('host-red-status').textContent = gameState.red.lockedOut ? '🔒 已鎖定' : gameState.red.holding ? '🔥 按實中' : '未按實';
+      document.getElementById('host-blue-status').textContent = gameState.blue.lockedOut ? '🔒 已鎖定' : gameState.blue.holding ? '🔥 按實中' : '未按實';
+
+      const unlockBtn = document.getElementById('btn-host-unlock-next');
+      if (unlockBtn) {
+        if (gameState.phase === 'result') {
+          unlockBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-black shadow-lg animate-pulse transition';
+          unlockBtn.textContent = `🔓 解鎖並進入第 ${gameState.round + 1} 回合`;
+        } else {
+          unlockBtn.className = 'px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 transition';
+          unlockBtn.textContent = '🔓 解鎖並進入下一回合';
+        }
+      }
+    }
+
+    // ================= 8. 啟動初始化 =================
+    function registerGlobalHandlers() {
+      window.openJoinAsPlayer = openJoinAsPlayer;
+      window.openJoinAsCoHost = openJoinAsCoHost;
+      window.quickJoinUrlRoom = quickJoinUrlRoom;
+      window.backToRoleStep = backToRoleStep;
+      window.clearJoinWarning = clearJoinWarning;
+      window.selectPlayerTeam = selectPlayerTeam;
+      window.confirmHostCreateRoom = confirmHostCreateRoom;
+      window.hostStartFromWaitingRoom = hostStartFromWaitingRoom;
+      window.confirmJoinWithRoomValidation = confirmJoinWithRoomValidation;
+      window.copyWaitingInviteUrl = copyWaitingInviteUrl;
+      window.copyInviteUrl = copyInviteUrl;
+      window.toggleProjectorFullscreen = toggleProjectorFullscreen;
+      window.switchView = switchView;
+      window.leaveToLobby = leaveToLobby;
+      window.leaveFromFreezeOverlay = leaveFromFreezeOverlay;
       window.playerUpdateOwnName = playerUpdateOwnName;
       window.togglePassIntent = togglePassIntent;
       window.hostUnlockNextRound = hostUnlockNextRound;
@@ -866,4 +2157,33 @@
           } catch (e) {}
           return;
         }
-// ... existing code ... -->
+        if (ev.key === STORAGE_KEY_PREFIX + session.roomCode && ev.newValue) {
+          try {
+            const parsed = JSON.parse(ev.newValue);
+            if (parsed) {
+              if (session.team && !localHold.active && (Date.now() - localHold.lastReleaseAt < 1500)) {
+                if (parsed[session.team] && parsed[session.team].holding && parsed.round === gameState?.round) {
+                  parsed[session.team].holding = false;
+                }
+              }
+              gameState = parsed;
+              renderAllUI();
+            }
+          } catch (e) {}
+        }
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const reqRoom = (params.get('request_room') || params.get('room') || '').trim().toUpperCase();
+      if (reqRoom) {
+        const banner = document.getElementById('url-room-banner');
+        const label = document.getElementById('url-room-code-label');
+        const inp = document.getElementById('join-room-input');
+        if (label) label.textContent = reqRoom;
+        if (inp) inp.value = reqRoom;
+        if (banner) banner.classList.remove('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>
