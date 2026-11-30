@@ -96,7 +96,7 @@
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
   <!-- Disconnect / Pause Overlay -->
-  <div id="disconnect-overlay" style="display: none;" class="hidden fixed inset-0 z-[999] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-5 sm:p-8 text-center">
+  <div id="disconnect-overlay" style="display: none;" class="hidden pointer-events-none fixed inset-0 z-[999] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-5 sm:p-8 text-center">
     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-red-950/80 border-2 border-red-500 flex items-center justify-center mb-4 animate-pulse">
       <span class="text-3xl sm:text-4xl">📡</span>
     </div>
@@ -121,7 +121,7 @@
   </div>
 
   <!-- Host Passcode Modal -->
-  <div id="password-modal" style="display: none;" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="password-modal" style="display: none;" class="hidden pointer-events-none fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-panel rounded-2xl p-6 max-w-sm w-full border border-zinc-700 shadow-2xl">
       <h3 class="text-lg font-bold text-white mb-2">🔒 驗證主持權限</h3>
       <p class="text-xs text-zinc-400 mb-4">請輸入主持管理密碼（預設：<span class="font-number text-amber-400">1234</span>）</p>
@@ -135,13 +135,10 @@
   </div>
 
   <!-- ================= VIEW 0: GAME LOBBY ================= -->
-  <div id="view-lobby" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+  <div id="view-lobby" class="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
     <div class="max-w-xl w-full">
-      <!-- Top Back to Game Hub Bar -->
-      <div class="flex items-center justify-between mb-5">
-        <a href="index.html" class="px-4 py-2.5 rounded-xl bg-zinc-900/95 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-amber-400 text-xs sm:text-sm font-black text-zinc-100 hover:text-amber-300 shadow-lg transition inline-flex items-center gap-2">
-          <span>🎮</span> ← 返回遊戲選項
-        </a>
+      <!-- Top Badge Bar -->
+      <div class="flex items-center justify-center mb-4">
         <span class="px-3 py-1 rounded-full bg-red-950/60 border border-red-800/60 text-red-400 text-[11px] font-bold tracking-widest">
           ♦ KING OF DIAMONDS
         </span>
@@ -215,6 +212,12 @@
             <span id="p2p-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span id="p2p-status-text">P2P 跨手機直連與本機同步引擎已就緒（支援自動偵測離開與斷線）</span>
           </span>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-zinc-800/60 flex justify-start">
+          <a id="btn-back-to-hub" href="index.html" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-amber-400 text-xs sm:text-sm font-black text-zinc-100 hover:text-amber-300 shadow-lg transition inline-flex items-center gap-2">
+            <span>🎮</span> ← 返回遊戲選項
+          </a>
         </div>
       </div>
 
@@ -968,7 +971,4 @@
             round: gameState.round,
             phase: gameState.phase,
             answer: gameState.answer,
-            winnerIds: gameState.winnerIds,
-            invalidNumbers: gameState.invalidNumbers,
-            roundNotice: gameState.roundNotice,
-            players: gameState.... （85 KB 剩餘）
+            winn... （87 KB 剩餘）
