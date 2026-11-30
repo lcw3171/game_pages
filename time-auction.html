@@ -312,15 +312,15 @@
 
       <div class="flex items-center gap-1.5 sm:gap-2">
         <button id="tab-player" type="button" onclick="switchView('player')"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black transition">
+          class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black transition">
           📱 玩家出價
         </button>
         <button id="tab-projector" type="button" onclick="switchView('projector')"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
+          class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
           🖥️ 投影大螢幕
         </button>
         <button id="tab-host" type="button" onclick="switchView('host')"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
+          class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
           🛠️ 主持控台
         </button>
         <button type="button" onclick="leaveToLobby()"
@@ -917,10 +917,15 @@
         const now = Date.now();
 
         if (session.role === 'player' && session.team) {
+          const isReleasedLocally = !localHold.active && localHold.releasedRound === gameState.round;
           const hbPayload = {
             type: 'HEARTBEAT',
             team: session.team,
             teamName: gameState[session.team] ? gameState[session.team].name : '',
+            isHolding: Boolean(localHold.active),
+            isLockedOut: Boolean(isReleasedLocally || (gameState[session.team] && gameState[session.team].lockedOut)),
+            lockedBid: typeof localHold.lockedBid === 'number' ? localHold.lockedBid : null,
+            round: gameState.round,
             ts: now
           };
           if (taClientConn && taClientConn.open) {
@@ -1111,6 +1116,9 @@
                 teamLastHeartbeat[msg.team] = Date.now();
                 if (disconnectedTeamsMap[msg.team]) {
                   handleTeamJoinedOrReconnectedOnHost(msg.team, msg.teamName);
+                }
+                if (gameState && msg.round === gameState.round && msg.isLockedOut && gameState[msg.team] && (gameState[msg.team].holding || !gameState[msg.team].lockedOut)) {
+                  endHold(msg.team, Date.now(), msg.lockedBid);
                 }
                 return;
               }
@@ -1383,6 +1391,9 @@
               if (disconnectedTeamsMap[ev.data.team]) {
                 handleTeamJoinedOrReconnectedOnHost(ev.data.team, ev.data.teamName);
               }
+              if (gameState && ev.data.round === gameState.round && ev.data.isLockedOut && gameState[ev.data.team] && (gameState[ev.data.team].holding || !gameState[ev.data.team].lockedOut)) {
+                endHold(ev.data.team, Date.now(), ev.data.lockedBid);
+              }
               return;
             }
             if (ev.data.type === 'PLAYER_LEAVE' && session.role === 'host' && (ev.data.team === 'red' || ev.data.team === 'blue')) {
@@ -1474,58 +1485,6 @@
         }
         try {
           localStorage.setItem(`ta_client_evt_${session.roomCode}_${session.team || 'anon'}`, JSON.stringify({ ...clientPayload, ts: Date.now() }));
-        } catch (e) {}
-      }
-    }
-
-    function applyRemoteMergeToHostState(incoming) {
-      if (!gameState || !incoming) return;
-      if (incoming.sourceTeam === 'red' || incoming.sourceTeam === 'blue') {
-        const t = incoming.sourceTeam;
-        const srcTeam = incoming.state && incoming.state[t];
-        if (srcTeam) {
-          gameState[t].joined = true;
-          if (srcTeam.name && srcTeam.name.trim()) {
-            gameState[t].name = srcTeam.name.trim();
-          }
-          gameState[t].passIntent = Boolean(srcTeam.passIntent);
-        }
-        if (incoming.action === 'HOLD_START') {
-          startHold(t);
-          return;
-        } else if (incoming.action === 'HOLD_END') {
-          endHold(t, incoming.releasedAt, incoming.clientBidSeconds);
-          return;
-        }
-      } else if (incoming.state) {
-        gameState = incoming.state;
-      }
-      syncGameState();
-      renderAllUI();
-    }
-
-    function syncGameState(extraMeta = null) {
-      if (!gameState || !session.roomCode) return;
-      gameState.updatedAt = Date.now();
-      try { localStorage.setItem(STORAGE_KEY_PREFIX + session.roomCode, JSON.stringify(gameState)); } catch (e) {}
-      if (broadcastChannel) {
-        try { broadcastChannel.postMessage({ type: 'SYNC_STATE', state: gameState }); } catch (e) {}
-      }
-      if (session.role === 'host') {
-        taHostConnections = taHostConnections.filter(c => c && c.conn && c.conn.open);
-        taHostConnections.forEach(c => {
-          try { c.conn.send({ type: 'SYNC_STATE', state: gameState }); } catch (e) {}
-        });
-      } else if (taClientConn && taClientConn.open) {
-        try {
-          taClientConn.send({
-            type: 'CLIENT_SYNC',
-            sourceTeam: session.team || null,
-            action: extraMeta && extraMeta.action ? extraMeta.action : 'STATE_UPDATE',
-            releasedAt: extraMeta && extraMeta.releasedAt ? extraMeta.releasedAt : null,
-            clientBidSeconds: extraMeta && typeof extraMeta.clientBidSeconds === 'number' ? extraMeta.clientBidSeconds : null,
-            state: gameState
-          });
         } catch (e) {}
       }
     }
@@ -1779,15 +1738,22 @@
         }
       };
 
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
       btn.addEventListener('pointerdown', onPress);
       btn.addEventListener('touchstart', onPress, { passive: false });
       btn.addEventListener('mousedown', onPress);
 
-      window.addEventListener('pointerup', onRelease);
-      window.addEventListener('pointercancel', onRelease);
-      window.addEventListener('touchend', onRelease);
-      window.addEventListener('touchcancel', onRelease);
-      window.addEventListener('mouseup', onRelease);
+      btn.addEventListener('pointerup', onRelease);
+      btn.addEventListener('pointercancel', onRelease);
+      btn.addEventListener('touchend', onRelease);
+      btn.addEventListener('touchcancel', onRelease);
+      btn.addEventListener('mouseup', onRelease);
+
+      window.addEventListener('pointerup', onRelease, true);
+      window.addEventListener('pointercancel', onRelease, true);
+      window.addEventListener('touchend', onRelease, true);
+      window.addEventListener('touchcancel', onRelease, true);
+      window.addEventListener('mouseup', onRelease, true);
       window.addEventListener('blur', onRelease);
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) onRelease();
@@ -1941,28 +1907,32 @@
 
       if (session.role === 'player') {
         badge.textContent = session.team === 'red' ? '🔴 紅方玩家' : '🔵 藍方玩家';
-        tabPlayer.style.display = 'none';
-        tabProj.style.display = 'none';
-        tabHost.style.display = 'none';
+        tabPlayer.classList.add('hidden');
+        tabProj.classList.add('hidden');
+        tabHost.classList.add('hidden');
       } else {
         badge.textContent = session.role === 'host' ? '👑 主持人' : '🎙️ 協作主持';
-        tabPlayer.style.display = 'none';
-        tabProj.style.display = 'inline-block';
-        tabHost.style.display = 'inline-block';
+        tabPlayer.classList.add('hidden');
+        tabProj.classList.remove('hidden');
+        tabHost.classList.remove('hidden');
       }
 
       switchView(defaultTab);
     }
 
     function switchView(view) {
+      if (session.role === 'player' && view !== 'player') {
+        view = 'player';
+      }
       ['player', 'projector', 'host'].forEach(v => {
         const el = document.getElementById('view-' + v);
         const tab = document.getElementById('tab-' + v);
         if (el) el.classList.toggle('hidden', v !== view);
         if (tab) {
+          const visibilityClass = session.role === 'player' || v === 'player' ? 'hidden ' : '';
           tab.className = v === view
-            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black transition'
-            : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition';
+            ? `${visibilityClass}px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black transition`
+            : `${visibilityClass}px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition`;
         }
       });
       renderAllUI();
