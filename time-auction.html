@@ -54,7 +54,7 @@
   <!-- Toast 通知容器 -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-  <!-- 斷線凍結與 10 分鐘重連等待遮罩（比照天秤審判機制） -->
+  <!-- 斷線凍結與 10 分鐘重連等待遮罩 -->
   <div id="disconnect-overlay" style="display: none;" class="hidden pointer-events-none fixed inset-0 z-[999] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-5 sm:p-8 text-center">
     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-red-950/80 border-2 border-red-500 flex items-center justify-center mb-4 animate-pulse">
       <span class="text-3xl sm:text-4xl">📡</span>
@@ -96,7 +96,7 @@
         </p>
       </div>
 
-      <!-- 步驟 1：選擇身分（左：玩家；右：主持人上 + 協作主持人下） -->
+      <!-- 步驟 1：選擇身分 -->
       <div id="lobby-step-role" class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
         <div id="url-room-banner" class="hidden p-4 rounded-2xl bg-emerald-950/80 border border-emerald-500/70 flex items-center justify-between gap-3">
           <div>
@@ -110,20 +110,20 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- 左側：玩家入口 -->
-          <button type="button" onclick="openJoinAsPlayer()"
+          <button id="btn-role-player" type="button" onclick="openJoinAsPlayer()"
             class="group p-6 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-emerald-500 text-left transition flex flex-col justify-between min-h-[190px]">
             <div class="w-12 h-12 rounded-xl bg-emerald-950/80 border border-emerald-700/60 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
               🎮
             </div>
             <div>
               <div class="text-xl font-black text-white group-hover:text-emerald-400 transition">玩家進入</div>
-              <div class="text-xs text-zinc-400 mt-1.5 leading-relaxed">輸入主持人開啟的 4 位數房間號碼，選擇紅／藍方並輸入隊名參賽</div>
+              <div class="text-xs text-zinc-400 mt-1.5 leading-relaxed">輸入主持人開啟的 4 位數房間號碼，選擇紅／藍方並輸入自己的隊名</div>
             </div>
           </button>
 
           <!-- 右側：主持人（上） + 協作主持人（下） -->
           <div class="flex flex-col gap-3">
-            <button type="button" onclick="openCreateAsHost()"
+            <button id="btn-role-host" type="button" onclick="confirmHostCreateRoom()"
               class="group flex-1 p-5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-amber-500 text-left transition flex flex-col justify-between">
               <div class="flex items-center justify-between">
                 <span class="w-10 h-10 rounded-xl bg-amber-950/80 border border-amber-700/60 flex items-center justify-center text-xl">👑</span>
@@ -131,11 +131,11 @@
               </div>
               <div class="mt-3">
                 <div class="text-lg font-black text-white group-hover:text-amber-400 transition">主持人開房</div>
-                <div class="text-xs text-zinc-400 mt-0.5">建立新房間、產生 4 位數房號與邀請連結</div>
+                <div class="text-xs text-zinc-400 mt-0.5">立即產生 4 位數房間號碼，即時查看入房玩家名單</div>
               </div>
             </button>
 
-            <button type="button" onclick="openJoinAsCoHost()"
+            <button id="btn-role-cohost" type="button" onclick="openJoinAsCoHost()"
               class="group flex-1 p-5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-indigo-400 text-left transition flex flex-col justify-between">
               <div class="flex items-center justify-between">
                 <span class="w-10 h-10 rounded-xl bg-indigo-950/80 border border-indigo-700/60 flex items-center justify-center text-xl">🎙️</span>
@@ -143,7 +143,7 @@
               </div>
               <div class="mt-3">
                 <div class="text-lg font-black text-white group-hover:text-indigo-300 transition">協作主持人</div>
-                <div class="text-xs text-zinc-400 mt-0.5">輸入主持人 4 位數房號同步場控與開投影</div>
+                <div class="text-xs text-zinc-400 mt-0.5">輸入主持人 4 位數房號同步監看入房與控場</div>
               </div>
             </button>
           </div>
@@ -164,35 +164,70 @@
         </div>
       </div>
 
-      <!-- 步驟 2A：主持人開房設定 -->
-      <div id="lobby-step-host" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
+      <!-- 步驟 2A：主持人等待室（顯示生成房號 + 即時入房玩家名單） -->
+      <div id="lobby-step-waiting" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
         <div class="flex items-center justify-between">
-          <h2 class="text-xl font-black text-white">👑 建立新房間（主持人）</h2>
-          <button type="button" onclick="backToRoleStep()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-xs font-bold text-zinc-200 transition">
-            ← 返回大廳
+          <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
+            👑 主持等待室 · 雙人對決
+          </span>
+          <button type="button" onclick="leaveToLobby()" class="text-xs text-red-400 hover:text-red-300 px-3 py-1.5 rounded-lg bg-red-950/40 border border-red-900/50">
+            關閉房間
           </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="p-3.5 rounded-2xl bg-red-950/30 border border-red-700/60">
-            <label class="block text-xs font-bold text-red-300 mb-1.5">左側紅色方預設隊名</label>
-            <input id="host-init-red-name" type="text" maxlength="12" value="紅方" placeholder="輸入隊名..."
-              class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-red-800/70 text-white font-bold text-sm focus:outline-none focus:border-red-400" />
+        <div class="bg-zinc-950 border-2 border-dashed border-amber-500/60 rounded-2xl p-4 text-center space-y-3">
+          <div class="text-xs text-zinc-400 uppercase tracking-widest">房間代碼 (ROOM CODE)</div>
+          <div id="waiting-room-code" class="font-number text-4xl sm:text-5xl font-black text-amber-400 tracking-[0.3em] select-all">
+            ----
           </div>
-          <div class="p-3.5 rounded-2xl bg-blue-950/30 border border-blue-700/60">
-            <label class="block text-xs font-bold text-blue-300 mb-1.5">右側藍色方預設隊名</label>
-            <input id="host-init-blue-name" type="text" maxlength="12" value="藍方" placeholder="輸入隊名..."
-              class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-blue-800/70 text-white font-bold text-sm focus:outline-none focus:border-blue-400" />
+          <div class="pt-3 border-t border-zinc-800/90 space-y-1.5">
+            <div class="text-[11px] text-emerald-400 font-bold">🔗 專屬邀請網址（參加者打開自動帶入房號）：</div>
+            <div class="flex items-center gap-2">
+              <input id="waiting-invite-url" type="text" readonly
+                class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-number text-zinc-300 select-all focus:outline-none" />
+              <button type="button" onclick="copyWaitingInviteUrl()"
+                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs shrink-0 transition">
+                📋 複製連結
+              </button>
+            </div>
           </div>
         </div>
 
-        <button type="button" onclick="confirmHostCreateRoom()"
-          class="w-full py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black text-base shadow-lg transition">
-          建立房間並進入後台 →
+        <!-- 即時已加入參賽者名單（由參加者自己填寫的名稱） -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-white">👥 已加入參賽者 (<span id="waiting-joined-count" class="font-number text-emerald-400">0</span> / 2)</span>
+            <span class="text-[11px] text-zinc-400">參加者進入後將自動顯示於下方</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 紅方席位 -->
+            <div id="waiting-slot-red" class="p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-red-400">🔴 紅色陣營席位</span>
+                <span id="waiting-red-badge" class="text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-500">等待加入...</span>
+              </div>
+              <div id="waiting-red-player-name" class="text-base font-black text-zinc-600 mt-2">尚未有玩家加入</div>
+            </div>
+
+            <!-- 藍方席位 -->
+            <div id="waiting-slot-blue" class="p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-blue-400">🔵 藍色陣營席位</span>
+                <span id="waiting-blue-badge" class="text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-500">等待加入...</span>
+              </div>
+              <div id="waiting-blue-player-name" class="text-base font-black text-zinc-600 mt-2">尚未有玩家加入</div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-host-enter-game" type="button" onclick="hostStartFromWaitingRoom()"
+          class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg transition">
+          🚀 進入主持控台與投影大螢幕 →
         </button>
       </div>
 
-      <!-- 步驟 2B：玩家／協作主持人輸入房號驗證 -->
+      <!-- 步驟 2B：玩家／協作主持人輸入房號驗證與參加者自訂隊名 -->
       <div id="lobby-step-join" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
         <div class="flex items-center justify-between">
           <h2 id="join-step-title" class="text-xl font-black text-white">🎮 加入房間</h2>
@@ -214,9 +249,9 @@
           <span id="join-warning-text">找不到此房間號碼！請確認主持人已建立房間並輸入正確的 4 位數代碼。</span>
         </div>
 
-        <!-- 玩家選隊與自訂隊名區（協作主持人會自動隱藏） -->
+        <!-- 玩家選隊與自己改名區 -->
         <div id="player-team-select-box" class="space-y-4">
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider">選擇所屬陣營並輸入自訂隊名</label>
+          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider">選擇所屬陣營並輸入你的名稱</label>
           <div class="grid grid-cols-2 gap-3">
             <button id="pick-team-red" type="button" onclick="selectPlayerTeam('red')"
               class="p-4 rounded-2xl border-2 border-red-500 bg-red-950/40 text-left transition">
@@ -233,8 +268,8 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">自訂隊伍名稱</label>
-            <input id="player-custom-team-name" type="text" maxlength="12" placeholder="輸入你的隊名..."
+            <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1.5">你的顯示名稱 / 隊名（參加者自訂）</label>
+            <input id="player-custom-team-name" type="text" maxlength="12" placeholder="輸入你的名字或隊名..."
               class="w-full px-4 py-3 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-bold text-sm focus:outline-none focus:border-amber-500" />
           </div>
         </div>
@@ -282,20 +317,21 @@
     </div>
   </header>
 
-  <!-- ================= VIEW 1: 玩家出價視角 (顯示自己剩餘時間、隱藏分數) ================= -->
+  <!-- ================= VIEW 1: 玩家出價視角 (參加者自己可改名、顯示自己剩餘時間、隱藏分數) ================= -->
   <main id="view-player" class="hidden flex-1 max-w-xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-between gap-4">
     <div class="glass-panel rounded-3xl p-5 border border-zinc-800 space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span id="player-team-dot" class="w-3.5 h-3.5 rounded-full bg-red-500"></span>
-          <span id="player-team-title" class="text-lg sm:text-xl font-black text-white">紅方</span>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+          <span id="player-team-dot" class="w-3.5 h-3.5 rounded-full bg-red-500 shrink-0"></span>
+          <input id="player-self-name-input" type="text" maxlength="12" onchange="playerUpdateOwnName(this.value)" placeholder="輸入你的名稱..."
+            class="w-full px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-black text-base focus:outline-none focus:border-amber-500" />
         </div>
-        <div class="px-3 py-1 rounded-xl bg-zinc-950 border border-zinc-800 font-number text-xs font-bold text-zinc-300">
+        <div class="px-3 py-1 rounded-xl bg-zinc-950 border border-zinc-800 font-number text-xs font-bold text-zinc-300 shrink-0">
           ROUND <span id="player-round-label" class="text-amber-400 font-black">1</span> / 19
         </div>
       </div>
 
-      <!-- 自己真實剩餘時間（不顯示分數，分數留待投影畫面觀看） -->
+      <!-- 自己真實剩餘時間（不顯示分數） -->
       <div class="p-5 rounded-2xl bg-zinc-950 border border-zinc-800 text-center">
         <div class="text-xs text-zinc-400 uppercase tracking-widest mb-1">我方真實剩餘時間（僅自己可見）</div>
         <div id="player-own-remaining" class="font-number text-4xl sm:text-5xl font-black text-amber-400 tracking-wider">
@@ -328,9 +364,8 @@
     </button>
   </main>
 
-  <!-- ================= VIEW 2: 投影大螢幕 (手機打橫一屏全覽：左右隊伍 + 中央 R1–R19 網格) ================= -->
+  <!-- ================= VIEW 2: 投影大螢幕 ================= -->
   <main id="view-projector" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-2 sm:p-4 flex flex-col justify-between gap-2 overflow-hidden">
-    <!-- 頂部狀態橫幅 -->
     <div class="glass-panel rounded-2xl px-4 py-2 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
         <span class="px-3 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/50 font-number font-black text-sm sm:text-base text-amber-300">
@@ -346,7 +381,6 @@
       </div>
     </div>
 
-    <!-- 三欄並排主體（手機打橫免上下捲動一屏全覽） -->
     <div class="flex-1 grid grid-cols-12 gap-2 sm:gap-3 items-stretch min-h-0">
       <!-- 左側紅色隊伍 -->
       <div id="proj-card-red" class="col-span-4 rounded-2xl bg-gradient-to-b from-red-950/60 to-zinc-950 border-2 border-red-700/70 p-3 sm:p-5 flex flex-col justify-between">
@@ -370,7 +404,7 @@
         </div>
       </div>
 
-      <!-- 中央：R1–R19 逐回合得標隊伍與所用時間（2 欄緊湊網格，免上下捲動） -->
+      <!-- 中央：R1–R19 逐回合得標紀錄 -->
       <div class="col-span-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 p-2.5 sm:p-3 flex flex-col justify-between">
         <div class="flex items-center justify-between border-b border-zinc-800 pb-1.5 mb-1.5">
           <span class="text-[11px] sm:text-xs font-black text-amber-400">📋 各回合得標紀錄</span>
@@ -403,7 +437,7 @@
     </div>
   </main>
 
-  <!-- ================= VIEW 3: 主持人／協作主持人後台控台 ================= -->
+  <!-- ================= VIEW 3: 主持人／協作主持人後台控台（唯讀顯示入房玩家名稱與狀態） ================= -->
   <main id="view-host" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
     <!-- 房間代碼與專屬邀請連結區 -->
     <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -426,13 +460,16 @@
       </div>
     </div>
 
-    <!-- 雙方即時機密數據監控 -->
+    <!-- 雙方即時入房狀態與機密數據監控（唯讀顯示參加者自訂名稱） -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="glass-panel rounded-2xl p-4 border-2 border-red-700/60 space-y-3">
-        <div class="flex items-center justify-between">
-          <input id="host-edit-red-name" type="text" maxlength="12" onchange="hostRenameTeam('red', this.value)"
-            class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-red-800/70 text-white font-black text-base w-40 focus:outline-none" />
-          <span id="host-red-status" class="text-xs font-bold px-2.5 py-1 rounded bg-zinc-900 text-zinc-400">未按實</span>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0"></span>
+            <span id="host-display-red-name" class="text-white font-black text-lg truncate">紅方</span>
+            <span id="host-red-joined-tag" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0">未入房</span>
+          </div>
+          <span id="host-red-status" class="text-xs font-bold px-2.5 py-1 rounded bg-zinc-900 text-zinc-400 shrink-0">未按實</span>
         </div>
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
@@ -451,10 +488,13 @@
       </div>
 
       <div class="glass-panel rounded-2xl p-4 border-2 border-blue-700/60 space-y-3">
-        <div class="flex items-center justify-between">
-          <input id="host-edit-blue-name" type="text" maxlength="12" onchange="hostRenameTeam('blue', this.value)"
-            class="px-3 py-1.5 rounded-lg bg-zinc-950 border border-blue-800/70 text-white font-black text-base w-40 focus:outline-none" />
-          <span id="host-blue-status" class="text-xs font-bold px-2.5 py-1 rounded bg-zinc-900 text-zinc-400">未按實</span>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+            <span id="host-display-blue-name" class="text-white font-black text-lg truncate">藍方</span>
+            <span id="host-blue-joined-tag" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0">未入房</span>
+          </div>
+          <span id="host-blue-status" class="text-xs font-bold px-2.5 py-1 rounded bg-zinc-900 text-zinc-400 shrink-0">未按實</span>
         </div>
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
@@ -473,7 +513,7 @@
       </div>
     </div>
 
-    <!-- 場控操作按鈕列（主持人與協作主持人均可操作並同步全場） -->
+    <!-- 場控操作按鈕列 -->
     <div class="glass-panel rounded-2xl p-4 border border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex flex-wrap gap-2">
         <button type="button" onclick="hostForceStartBidding()"
@@ -605,7 +645,6 @@
         const map = raw ? JSON.parse(raw) : {};
         const entry = map[code];
         if (!entry || !entry.active) return false;
-        // 超過 3 小時的舊紀錄視為已過期
         if (Date.now() - (entry.createdAt || 0) > 3 * 60 * 60 * 1000) {
           delete map[code];
           localStorage.setItem(ACTIVE_ROOMS_KEY, JSON.stringify(map));
@@ -636,15 +675,14 @@
     let taHostConnections = [];
     let taClientConn = null;
     let broadcastChannel = null;
-    let pendingJoinMode = 'player'; // 'player' | 'cohost'
+    let pendingJoinMode = 'player';
 
-    // 斷線凍結與 10 分鐘重連計時器狀態
-    let disconnectedTeamsMap = {}; // { red: { team: 'red', name: '紅方', disconnectedAt: ts }, ... }
+    let disconnectedTeamsMap = {};
     let isFreezeActive = false;
     let freezeSecondsLeft = 600;
     let freezeTimerInterval = null;
 
-    function createInitialGameState(code, redName = '紅方', blueName = '藍方') {
+    function createInitialGameState(code) {
       return {
         roomCode: code,
         round: 1,
@@ -653,11 +691,12 @@
         biddingStart: null,
         lastResultText: '',
         winnerTeam: null,
-        freezeState: null, // { active: true, names: [...], secondsLeft: 600 }
-        history: [], // [{ round, winner: 'red'|'blue'|'none', teamName, bidTime }]
+        freezeState: null,
+        history: [],
         updatedAt: Date.now(),
         red: {
-          name: redName || '紅方',
+          name: '紅方',
+          joined: false,
           score: 0,
           remaining: INITIAL_TIME_SEC,
           publicRemaining: INITIAL_TIME_SEC,
@@ -666,7 +705,8 @@
           lastBid: null
         },
         blue: {
-          name: blueName || '藍方',
+          name: '藍方',
+          joined: false,
           score: 0,
           remaining: INITIAL_TIME_SEC,
           publicRemaining: INITIAL_TIME_SEC,
@@ -768,7 +808,6 @@
 
     function pauseCurrentRoundForDisconnect() {
       if (!gameState) return;
-      // 若正在倒數或暗標計時中斷線，安全將本回合暫停回 waiting，避免誤扣時間
       if (gameState.phase === 'countdown' || gameState.phase === 'bidding') {
         gameState.phase = 'waiting';
         gameState.countdownStart = null;
@@ -800,26 +839,32 @@
       renderAllUI();
     }
 
-    function handleTeamReconnectedOnHost(teamKey, customName = '') {
-      if (session.role !== 'host' || !gameState || !teamKey) return;
-      if (customName && gameState[teamKey]) {
-        gameState[teamKey].name = customName;
+    function handleTeamJoinedOrReconnectedOnHost(teamKey, customName = '') {
+      if (session.role !== 'host' || !gameState || !teamKey || !gameState[teamKey]) return;
+      const wasJoined = Boolean(gameState[teamKey].joined);
+      gameState[teamKey].joined = true;
+      if (customName && customName.trim()) {
+        gameState[teamKey].name = customName.trim();
       }
+      const displayName = gameState[teamKey].name;
+
       if (disconnectedTeamsMap[teamKey] || disconnectedTeamsMap.sim) {
-        const rejoinedName = (disconnectedTeamsMap[teamKey] && disconnectedTeamsMap[teamKey].name) || (gameState[teamKey] && gameState[teamKey].name) || '玩家';
         delete disconnectedTeamsMap[teamKey];
         delete disconnectedTeamsMap.sim;
         gameState.freezeState = getFreezePayload();
         if (!gameState.freezeState) {
           clearFreezeOverlay();
-          showToast(`🔄 ${rejoinedName} 已在限時內重連並恢復進度，全場解除凍結！`, 'success');
+          showToast(`🔄 ${displayName} 已在限時內重連並恢復進度，全場解除凍結！`, 'success');
         } else {
           applyFreezeOverlay(gameState.freezeState.names, gameState.freezeState.secondsLeft);
-          showToast(`🔄 ${rejoinedName} 已重連！仍在等待另一方重連...`, 'info');
+          showToast(`🔄 ${displayName} 已重連！仍在等待另一方重連...`, 'info');
         }
-        syncGameState();
-        renderAllUI();
+      } else if (!wasJoined) {
+        showToast(`🚪 ${teamKey === 'red' ? '紅方' : '藍方'}玩家「${displayName}」已進入房間！`, 'success');
       }
+
+      syncGameState();
+      renderAllUI();
     }
 
     function leaveFromFreezeOverlay() {
@@ -869,6 +914,20 @@
       }
     }
 
+    function copyWaitingInviteUrl() {
+      const inp = document.getElementById('waiting-invite-url');
+      const link = inp ? inp.value : buildInviteUrl(session.roomCode);
+      if (inp) { inp.select(); inp.setSelectionRange(0, 99999); }
+      try {
+        document.execCommand('copy');
+        showToast('📋 已複製專屬邀請連結！', 'success');
+      } catch (e) {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(link).then(() => showToast('📋 已複製專屬邀請連結！', 'success'));
+        }
+      }
+    }
+
     function copyInviteUrl() {
       const inp = document.getElementById('host-invite-url');
       const link = inp ? inp.value : buildInviteUrl(session.roomCode);
@@ -885,16 +944,10 @@
 
     // ================= 3. 大廳導航與房間驗證邏輯 =================
     function backToRoleStep() {
-      document.getElementById('lobby-step-host').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.add('hidden');
       document.getElementById('lobby-step-join').classList.add('hidden');
       document.getElementById('lobby-step-role').classList.remove('hidden');
       clearJoinWarning();
-    }
-
-    function openCreateAsHost() {
-      document.getElementById('lobby-step-role').classList.add('hidden');
-      document.getElementById('lobby-step-join').classList.add('hidden');
-      document.getElementById('lobby-step-host').classList.remove('hidden');
     }
 
     function openJoinAsPlayer() {
@@ -902,7 +955,7 @@
       document.getElementById('join-step-title').textContent = '🎮 玩家加入房間';
       document.getElementById('player-team-select-box').classList.remove('hidden');
       document.getElementById('lobby-step-role').classList.add('hidden');
-      document.getElementById('lobby-step-host').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.add('hidden');
       document.getElementById('lobby-step-join').classList.remove('hidden');
       clearJoinWarning();
       selectPlayerTeam(session.team || 'red');
@@ -913,7 +966,7 @@
       document.getElementById('join-step-title').textContent = '🎙️ 協作主持人進入';
       document.getElementById('player-team-select-box').classList.add('hidden');
       document.getElementById('lobby-step-role').classList.add('hidden');
-      document.getElementById('lobby-step-host').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.add('hidden');
       document.getElementById('lobby-step-join').classList.remove('hidden');
       clearJoinWarning();
     }
@@ -929,15 +982,12 @@
       session.team = team;
       const redBtn = document.getElementById('pick-team-red');
       const blueBtn = document.getElementById('pick-team-blue');
-      const nameInp = document.getElementById('player-custom-team-name');
       if (team === 'red') {
         redBtn.className = 'p-4 rounded-2xl border-2 border-red-500 bg-red-950/50 text-left transition';
         blueBtn.className = 'p-4 rounded-2xl border border-zinc-700 bg-zinc-900/70 text-left transition opacity-75';
-        if (nameInp && (!nameInp.value || nameInp.value === '藍方')) nameInp.value = '紅方';
       } else {
         blueBtn.className = 'p-4 rounded-2xl border-2 border-blue-500 bg-blue-950/50 text-left transition';
         redBtn.className = 'p-4 rounded-2xl border border-zinc-700 bg-zinc-900/70 text-left transition opacity-75';
-        if (nameInp && (!nameInp.value || nameInp.value === '紅方')) nameInp.value = '藍方';
       }
     }
 
@@ -961,11 +1011,10 @@
       return out;
     }
 
+    // 主持人一按「主持人開房」即自動產生 4 位數房號並進入等待室（無需幫玩家改名）
     function confirmHostCreateRoom() {
       cleanupNetwork();
       const code = generateRoomCode();
-      const redName = (document.getElementById('host-init-red-name')?.value || '').trim() || '紅方';
-      const blueName = (document.getElementById('host-init-blue-name')?.value || '').trim() || '藍方';
 
       session.role = 'host';
       session.roomCode = code;
@@ -973,7 +1022,7 @@
       stateHistory = [];
       disconnectedTeamsMap = {};
       clearFreezeOverlay();
-      gameState = createInitialGameState(code, redName, blueName);
+      gameState = createInitialGameState(code);
 
       registerLocalActiveRoom(code);
       setupLocalBroadcast(code);
@@ -983,10 +1032,14 @@
         window.history.replaceState({}, '', buildInviteUrl(code));
       } catch (e) {}
 
-      enterGameScreen('host');
-      showToast(`✅ 房間 [${code}] 已開啟！玩家與協作主持可輸入此房號加入`, 'success');
+      // 立即顯示主持人等待室與生成房號
+      document.getElementById('lobby-step-role').classList.add('hidden');
+      document.getElementById('lobby-step-join').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.remove('hidden');
+      renderWaitingRoomUI();
+      showToast(`✅ 房間 [${code}] 已建立！等待玩家輸入房號加入`, 'success');
 
-      // 背景啟動 PeerJS 供跨手機直連（含斷線偵測與 10 分鐘重連綁定）
+      // 背景啟動 PeerJS 供跨手機直連
       ensurePeerLoaded().then((ok) => {
         if (!ok || typeof Peer === 'undefined' || session.roomCode !== code) return;
         try {
@@ -1001,7 +1054,6 @@
             const peerMeta = { conn, role: 'guest', team: null };
             taHostConnections.push(peerMeta);
             conn.on('open', () => {
-              // 只有房號完全吻合連入主機的客戶端才會收到此狀態並獲准進入
               conn.send({ type: 'SYNC_STATE', verifiedRoom: code, state: gameState });
             });
             conn.on('data', (msg) => {
@@ -1010,7 +1062,7 @@
                 peerMeta.role = msg.role || 'player';
                 peerMeta.team = msg.team || null;
                 if (peerMeta.role === 'player' && peerMeta.team) {
-                  handleTeamReconnectedOnHost(peerMeta.team, msg.teamName);
+                  handleTeamJoinedOrReconnectedOnHost(peerMeta.team, msg.teamName);
                 }
                 return;
               }
@@ -1036,6 +1088,64 @@
           });
         } catch (e) {}
       });
+    }
+
+    function hostStartFromWaitingRoom() {
+      enterGameScreen('host');
+      showToast('🚀 已進入主持控台與投影大螢幕', 'info');
+    }
+
+    function renderWaitingRoomUI() {
+      if (!gameState) return;
+      const codeEl = document.getElementById('waiting-room-code');
+      const urlEl = document.getElementById('waiting-invite-url');
+      if (codeEl) codeEl.textContent = gameState.roomCode || session.roomCode || '----';
+      if (urlEl) urlEl.value = buildInviteUrl(gameState.roomCode || session.roomCode);
+
+      const redJoined = Boolean(gameState.red && gameState.red.joined);
+      const blueJoined = Boolean(gameState.blue && gameState.blue.joined);
+      const joinedCount = (redJoined ? 1 : 0) + (blueJoined ? 1 : 0);
+
+      const cntEl = document.getElementById('waiting-joined-count');
+      if (cntEl) cntEl.textContent = joinedCount;
+
+      const redSlot = document.getElementById('waiting-slot-red');
+      const redBadge = document.getElementById('waiting-red-badge');
+      const redNameEl = document.getElementById('waiting-red-player-name');
+      if (redSlot && redBadge && redNameEl) {
+        if (redJoined) {
+          redSlot.className = 'p-4 rounded-2xl bg-red-950/35 border-2 border-red-500 flex flex-col justify-between min-h-[88px]';
+          redBadge.textContent = '已連線入房';
+          redBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold';
+          redNameEl.textContent = gameState.red.name;
+          redNameEl.className = 'text-lg font-black text-white mt-2';
+        } else {
+          redSlot.className = 'p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]';
+          redBadge.textContent = '等待加入...';
+          redBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-500';
+          redNameEl.textContent = '尚未有玩家加入';
+          redNameEl.className = 'text-base font-black text-zinc-600 mt-2';
+        }
+      }
+
+      const blueSlot = document.getElementById('waiting-slot-blue');
+      const blueBadge = document.getElementById('waiting-blue-badge');
+      const blueNameEl = document.getElementById('waiting-blue-player-name');
+      if (blueSlot && blueBadge && blueNameEl) {
+        if (blueJoined) {
+          blueSlot.className = 'p-4 rounded-2xl bg-blue-950/35 border-2 border-blue-500 flex flex-col justify-between min-h-[88px]';
+          blueBadge.textContent = '已連線入房';
+          blueBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold';
+          blueNameEl.textContent = gameState.blue.name;
+          blueNameEl.className = 'text-lg font-black text-white mt-2';
+        } else {
+          blueSlot.className = 'p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]';
+          blueBadge.textContent = '等待加入...';
+          blueBadge.className = 'text-[10px] px-2 py-0.5 rounded bg-zinc-900 text-zinc-500';
+          blueNameEl.textContent = '尚未有玩家加入';
+          blueNameEl.className = 'text-base font-black text-zinc-600 mt-2';
+        }
+      }
     }
 
     function confirmJoinWithRoomValidation() {
@@ -1075,9 +1185,11 @@
           showToast(`🎙️ 已以協作主持人身分進入房間 [${rawCode}]`, 'success');
         } else {
           session.role = 'player';
-          const customName = (document.getElementById('player-custom-team-name')?.value || '').trim();
-          if (customName && gameState && gameState[session.team]) {
+          const defaultTeamLabel = session.team === 'red' ? '紅方' : '藍方';
+          const customName = (document.getElementById('player-custom-team-name')?.value || '').trim() || defaultTeamLabel;
+          if (gameState && gameState[session.team]) {
             gameState[session.team].name = customName;
+            gameState[session.team].joined = true;
           }
           if (taClientConn && taClientConn.open) {
             try {
@@ -1089,17 +1201,15 @@
               });
             } catch (e) {}
           } else {
-            // 同機分頁重連同步通知主持人解除凍結
             sendLocalReconnectNotice(rawCode, session.team, customName);
           }
-          syncGameState();
+          syncGameState({ action: 'PLAYER_JOINED' });
           enterGameScreen('player');
           syncFreezeFromGameState(gameState);
           showToast(`🎮 已成功加入房間 [${rawCode}]！`, 'success');
         }
       };
 
-      // 先嘗試 PeerJS 跨手機連線驗證房號是否存在；若逾時則檢查同機本地房號
       ensurePeerLoaded().then((ok) => {
         if (!ok || typeof Peer === 'undefined') {
           if (checkLocalActiveRoomExists(rawCode)) {
@@ -1158,7 +1268,6 @@
 
           conn.on('data', (msg) => {
             if (msg && msg.type === 'SYNC_STATE' && msg.state) {
-              // 嚴格核對回傳房號是否與輸入房號 100% 一致
               if ((msg.state.roomCode || '').toUpperCase() !== rawCode) {
                 return;
               }
@@ -1223,7 +1332,6 @@
       });
     }
 
-    // 關閉分頁時若為主持人則自動註銷房間
     window.addEventListener('pagehide', () => {
       if (session.role === 'host' && session.roomCode) {
         unregisterLocalActiveRoom(session.roomCode);
@@ -1247,7 +1355,7 @@
           broadcastChannel.onmessage = (ev) => {
             if (!ev || !ev.data) return;
             if (ev.data.type === 'LOCAL_RECONNECT' && session.role === 'host') {
-              handleTeamReconnectedOnHost(ev.data.team, ev.data.teamName);
+              handleTeamJoinedOrReconnectedOnHost(ev.data.team, ev.data.teamName);
               return;
             }
             if (ev.data.type === 'SYNC_STATE' && ev.data.state) {
@@ -1259,6 +1367,7 @@
               }
               gameState = incomingState;
               syncFreezeFromGameState(gameState);
+              renderWaitingRoomUI();
               renderAllUI();
             }
           };
@@ -1276,8 +1385,19 @@
         const t = incoming.sourceTeam;
         const srcTeam = incoming.state && incoming.state[t];
         if (srcTeam) {
-          gameState[t].name = srcTeam.name || gameState[t].name;
+          const prevName = gameState[t].name;
+          const prevJoined = gameState[t].joined;
+          if (srcTeam.name && srcTeam.name.trim()) {
+            gameState[t].name = srcTeam.name.trim();
+          }
+          gameState[t].joined = true;
           gameState[t].passIntent = Boolean(srcTeam.passIntent);
+
+          if (!prevJoined || incoming.action === 'PLAYER_JOINED') {
+            showToast(`🚪 ${t === 'red' ? '紅方' : '藍方'}玩家「${gameState[t].name}」已進入房間！`, 'success');
+          } else if (prevName !== gameState[t].name) {
+            showToast(`✏️ ${t === 'red' ? '紅方' : '藍方'}已改名為「${gameState[t].name}」`, 'info');
+          }
         }
         if (incoming.action === 'HOLD_START') {
           startHold(t);
@@ -1290,6 +1410,7 @@
         gameState = incoming.state;
       }
       syncGameState();
+      renderWaitingRoomUI();
       renderAllUI();
     }
 
@@ -1322,7 +1443,18 @@
       }
     }
 
-    // ================= 5. 按實與放手核心競投邏輯 =================
+    // ================= 5. 參加者自己改名、按實與放手核心競投邏輯 =================
+    function playerUpdateOwnName(newName) {
+      if (!gameState || !session.team) return;
+      const trimmed = (newName || '').trim();
+      if (!trimmed) return;
+      gameState[session.team].name = trimmed;
+      gameState[session.team].joined = true;
+      syncGameState({ action: 'PLAYER_RENAME' });
+      renderAllUI();
+      showToast(`已更新名稱為「${trimmed}」`, 'success');
+    }
+
     function togglePassIntent(checked) {
       if (!gameState || !session.team || isFreezeActive) return;
       gameState[session.team].passIntent = Boolean(checked);
@@ -1338,7 +1470,6 @@
       }
       gameState[team].holding = true;
 
-      // 當紅藍雙方同時按實時，進入 3 秒倒數觸發競投
       if (gameState.phase === 'waiting' && gameState.red.holding && gameState.blue.holding) {
         gameState.phase = 'countdown';
         gameState.countdownStart = Date.now();
@@ -1401,7 +1532,6 @@
       const rBid = gameState.red.lastBid !== null ? gameState.red.lastBid : 0;
       const bBid = gameState.blue.lastBid !== null ? gameState.blue.lastBid : 0;
 
-      // 扣除雙方本回合實際出價時間
       gameState.red.remaining = Math.max(0, Number((gameState.red.remaining - rBid).toFixed(1)));
       gameState.blue.remaining = Math.max(0, Number((gameState.blue.remaining - bBid).toFixed(1)));
 
@@ -1413,13 +1543,13 @@
         roundWinner = 'red';
         winBidTime = rBid;
         gameState.red.score += 1;
-        gameState.red.publicRemaining = gameState.red.remaining; // 僅得標者公開最新剩餘時間
+        gameState.red.publicRemaining = gameState.red.remaining;
         summary = `🏆 ${gameState.red.name} 得標（出價 ${rBid.toFixed(1)} 秒）`;
       } else if (bBid > rBid) {
         roundWinner = 'blue';
         winBidTime = bBid;
         gameState.blue.score += 1;
-        gameState.blue.publicRemaining = gameState.blue.remaining; // 僅得標者公開最新剩餘時間
+        gameState.blue.publicRemaining = gameState.blue.remaining;
         summary = `🏆 ${gameState.blue.name} 得標（出價 ${bBid.toFixed(1)} 秒）`;
       } else {
         roundWinner = 'none';
@@ -1439,7 +1569,6 @@
       syncGameState();
       renderAllUI();
 
-      // 檢查是否有人率先達 10 分或已打滿 19 回合
       setTimeout(() => {
         if (!gameState || gameState.phase !== 'result') return;
         if (gameState.red.score >= WIN_SCORE_TARGET || gameState.blue.score >= WIN_SCORE_TARGET || gameState.round >= TOTAL_ROUNDS) {
@@ -1467,13 +1596,6 @@
     }
 
     // ================= 6. 主持人／協作主持人場控 =================
-    function hostRenameTeam(team, newName) {
-      if (!gameState || !newName.trim()) return;
-      gameState[team].name = newName.trim();
-      syncGameState();
-      renderAllUI();
-    }
-
     function hostForceStartBidding() {
       if (!gameState || gameState.phase === 'gameover') return;
       gameState.phase = 'bidding';
@@ -1534,10 +1656,18 @@
 
     function hostResetFullMatch() {
       if (!gameState) return;
+      const keepRedName = gameState.red.name;
+      const keepBlueName = gameState.blue.name;
+      const keepRedJoined = gameState.red.joined;
+      const keepBlueJoined = gameState.blue.joined;
       stateHistory = [];
       disconnectedTeamsMap = {};
       clearFreezeOverlay();
-      gameState = createInitialGameState(gameState.roomCode, gameState.red.name, gameState.blue.name);
+      gameState = createInitialGameState(gameState.roomCode);
+      gameState.red.name = keepRedName;
+      gameState.blue.name = keepBlueName;
+      gameState.red.joined = keepRedJoined;
+      gameState.blue.joined = keepBlueJoined;
       syncGameState();
       renderAllUI();
       showToast('⚠️ 已重新開始整場比賽', 'warning');
@@ -1552,7 +1682,6 @@
       const roleLabel = session.role === 'host' ? '👑 主持人' : session.role === 'cohost' ? '🎙️ 協作主持' : '🎮 玩家';
       document.getElementById('top-role-badge').textContent = roleLabel;
 
-      // 玩家只顯示玩家端（或投影端），主持／協作主持顯示控台與投影大螢幕
       document.getElementById('tab-player').style.display = session.role === 'player' ? 'inline-block' : 'none';
       document.getElementById('tab-host').style.display = session.role === 'player' ? 'none' : 'inline-block';
 
@@ -1589,13 +1718,17 @@
     function renderAllUI() {
       if (!gameState) return;
       const now = Date.now();
+      renderWaitingRoomUI();
 
-      // 1) 更新玩家端（顯示自己真實剩餘時間、隱藏所有分數）
+      // 1) 更新玩家端（參加者自己可改名、顯示自己真實剩餘時間、隱藏所有分數）
       if (session.team && gameState[session.team]) {
         const me = gameState[session.team];
         const isRed = session.team === 'red';
-        document.getElementById('player-team-dot').className = `w-3.5 h-3.5 rounded-full ${isRed ? 'bg-red-500' : 'bg-blue-500'}`;
-        document.getElementById('player-team-title').textContent = me.name;
+        document.getElementById('player-team-dot').className = `w-3.5 h-3.5 rounded-full ${isRed ? 'bg-red-500' : 'bg-blue-500'} shrink-0`;
+        const selfNameInp = document.getElementById('player-self-name-input');
+        if (selfNameInp && document.activeElement !== selfNameInp) {
+          selfNameInp.value = me.name;
+        }
         document.getElementById('player-round-label').textContent = gameState.round;
         document.getElementById('player-pass-toggle').checked = Boolean(me.passIntent);
 
@@ -1647,7 +1780,7 @@
         }
       }
 
-      // 2) 更新投影大螢幕（手機橫向免捲動一屏全覽）
+      // 2) 更新投影大螢幕
       document.getElementById('proj-round').textContent = gameState.round;
       document.getElementById('proj-room-code').textContent = gameState.roomCode;
       document.getElementById('proj-red-name').textContent = gameState.red.name;
@@ -1686,7 +1819,6 @@
         projBanner.textContent = '等待雙方同時按實按鈕開始...';
       }
 
-      // 渲染 R1–R19 緊湊 2 欄網格（免上下捲動全覽）
       const histGrid = document.getElementById('proj-history-grid');
       if (histGrid) {
         const cells = [];
@@ -1717,14 +1849,27 @@
         histGrid.innerHTML = cells.join('');
       }
 
-      // 3) 更新主持人／協作主持人後台
+      // 3) 更新主持人／協作主持人後台（唯讀顯示入房玩家名稱與狀態）
       document.getElementById('host-room-code-big').textContent = gameState.roomCode;
       document.getElementById('host-invite-url').value = buildInviteUrl(gameState.roomCode);
 
-      const redInp = document.getElementById('host-edit-red-name');
-      if (redInp && document.activeElement !== redInp) redInp.value = gameState.red.name;
-      const blueInp = document.getElementById('host-edit-blue-name');
-      if (blueInp && document.activeElement !== blueInp) blueInp.value = gameState.blue.name;
+      document.getElementById('host-display-red-name').textContent = gameState.red.name;
+      const redJoinTag = document.getElementById('host-red-joined-tag');
+      if (redJoinTag) {
+        redJoinTag.textContent = gameState.red.joined ? '已入房' : '未入房';
+        redJoinTag.className = gameState.red.joined
+          ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-bold shrink-0'
+          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0';
+      }
+
+      document.getElementById('host-display-blue-name').textContent = gameState.blue.name;
+      const blueJoinTag = document.getElementById('host-blue-joined-tag');
+      if (blueJoinTag) {
+        blueJoinTag.textContent = gameState.blue.joined ? '已入房' : '未入房';
+        blueJoinTag.className = gameState.blue.joined
+          ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-bold shrink-0'
+          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0';
+      }
 
       document.getElementById('host-red-status').textContent = gameState.red.holding ? '🔥 按實中' : '未按實';
       document.getElementById('host-blue-status').textContent = gameState.blue.holding ? '🔥 按實中' : '未按實';
@@ -1793,7 +1938,6 @@
         renderAllUI();
       } else if (gameState.phase === 'bidding' && gameState.biddingStart) {
         const elapsed = (now - gameState.biddingStart) / 1000;
-        // 若某方按實超過自身剩餘時間上限，自動強制放手結算
         if (gameState.red.holding && elapsed >= gameState.red.remaining) {
           endHold('red', now);
           return;
@@ -1807,7 +1951,33 @@
     }, 80);
 
     // ================= 9. 啟動初始化 =================
+    function registerGlobalHandlers() {
+      window.openJoinAsPlayer = openJoinAsPlayer;
+      window.openJoinAsCoHost = openJoinAsCoHost;
+      window.confirmHostCreateRoom = confirmHostCreateRoom;
+      window.hostStartFromWaitingRoom = hostStartFromWaitingRoom;
+      window.backToRoleStep = backToRoleStep;
+      window.quickJoinUrlRoom = quickJoinUrlRoom;
+      window.selectPlayerTeam = selectPlayerTeam;
+      window.clearJoinWarning = clearJoinWarning;
+      window.confirmJoinWithRoomValidation = confirmJoinWithRoomValidation;
+      window.copyWaitingInviteUrl = copyWaitingInviteUrl;
+      window.copyInviteUrl = copyInviteUrl;
+      window.switchView = switchView;
+      window.leaveToLobby = leaveToLobby;
+      window.leaveFromFreezeOverlay = leaveFromFreezeOverlay;
+      window.playerUpdateOwnName = playerUpdateOwnName;
+      window.togglePassIntent = togglePassIntent;
+      window.hostForceStartBidding = hostForceStartBidding;
+      window.hostSimulateAiRound = hostSimulateAiRound;
+      window.hostUndoRound = hostUndoRound;
+      window.hostResetRound = hostResetRound;
+      window.hostSimulateDisconnect = hostSimulateDisconnect;
+      window.hostResetFullMatch = hostResetFullMatch;
+    }
+
     (function boot() {
+      registerGlobalHandlers();
       bindHoldControls();
 
       window.addEventListener('storage', (ev) => {
@@ -1815,7 +1985,7 @@
         if (ev.key === 'ta_reconnect_' + session.roomCode && ev.newValue && session.role === 'host') {
           try {
             const info = JSON.parse(ev.newValue);
-            handleTeamReconnectedOnHost(info.team, info.teamName);
+            handleTeamJoinedOrReconnectedOnHost(info.team, info.teamName);
           } catch (e) {}
           return;
         }
