@@ -670,6 +670,7 @@
     const localHold = {
       active: false,
       team: null,
+      biddingStartLocal: null,
       lastReleaseAt: 0
     };
 
@@ -1412,7 +1413,7 @@
           return;
         } else if (incoming.action === 'HOLD_END') {
           const clientBid = srcTeam && typeof srcTeam.lastBid === 'number' ? srcTeam.lastBid : null;
-          endHold(t, incoming.releasedAt, clientBid);
+          endHold(t, incoming.releasedAt, clientBid, true);
           return;
         }
       } else if (incoming.state) {
@@ -1477,6 +1478,7 @@
       if (session.team === team) {
         localHold.active = true;
         localHold.team = team;
+        localHold.biddingStartLocal = null;
       }
       gameState[team].holding = true;
       gameState[team].lastBid = null;
@@ -1489,6 +1491,89 @@
         gameState.blue.liveUsed = 0;
       }
       syncGameState({ action: 'HOLD_START' });
+      renderAllUI();
+    }
+
+    function endHold(team, remoteReleasedAt = null, clientComputedBid = null, isRemoteEvent = false) {
+      if (!gameState || !team) return;
+      if (session.team === team) {
+        localHold.active = false;
+        localHold.team = null;
+        localHold.lastReleaseAt = Date.now();
+      }
+
+      const playerObj = gameState[team];
+      if (!playerObj) return;
+      const wasHolding = Boolean(playerObj.holding);
+      playerObj.holding = false;
+
+      const now = remoteReleasedAt || Date.now();
+
+      // 若仍在 3 秒準備倒數期間（且尚不足 2.95 秒）有人提前放手，則取消倒數退回 waiting
+      if (gameState.phase === 'countdown') {
+        const countdownElapsed = gameState.countdownStart ? (now - gameState.countdownStart) : 0;
+        if (countdownElapsed >= 2950) {
+          gameState.phase = 'bidding';
+          gameState.biddingStart = gameState.countdownStart + 3000;
+        } else {
+          gameState.phase = 'waiting';
+          gameState.countdownStart = null;
+          gameState.red.holding = false;
+          gameState.blue.holding = false;
+          gameState.red.lastBid = null;
+          gameState.blue.lastBid = null;
+          gameState.red.liveUsed = 0;
+          gameState.blue.liveUsed = 0;
+          if (!isRemoteEvent) {
+            syncGameState({ action: 'HOLD_END', releasedAt: now });
+          } else if (session.role === 'host') {
+            syncGameState();
+          }
+          renderAllUI();
+          return;
+        }
+      }
+
+      if (gameState.phase === 'bidding') {
+        playerObj.lockedOut = true;
+        if (wasHolding || playerObj.lastBid === null) {
+          if (playerObj.passIntent) {
+            playerObj.lastBid = 0;
+          } else if (typeof clientComputedBid === 'number' && clientComputedBid >= 0) {
+            playerObj.lastBid = Number(Math.min(playerObj.remaining, clientComputedBid).toFixed(1));
+          } else {
+            const startTs = (session.team === team && localHold.biddingStartLocal) ? localHold.biddingStartLocal : (gameState.biddingStart || now);
+            const elapsed = Math.max(0.1, Number(((now - startTs) / 1000).toFixed(1)));
+            const capped = Math.min(playerObj.remaining, elapsed);
+            playerObj.lastBid = Number(capped.toFixed(1));
+          }
+          playerObj.liveUsed = playerObj.lastBid;
+        }
+
+        // 若本機為玩家端，立即將鎖定的出價與放手狀態傳送給主持人同步
+        if (session.role === 'player') {
+          syncGameState({ action: 'HOLD_END', releasedAt: now });
+          renderAllUI();
+          return;
+        }
+
+        // 主持人端：只要雙方都已放手（!holding），無論哪一方最後放手都立即結算並鎖定等待主持人解鎖
+        if (!gameState.red.holding && !gameState.blue.holding) {
+          if (gameState.red.lastBid === null) gameState.red.lastBid = 0;
+          if (gameState.blue.lastBid === null) gameState.blue.lastBid = 0;
+          settleRound();
+        } else {
+          syncGameState();
+          renderAllUI();
+        }
+        return;
+      }
+
+      if (!isRemoteEvent) {
+        syncGameState({ action: 'HOLD_END', releasedAt: now });
+      } else if (session.role === 'host') {
+        syncGameState();
+      }
       renderAllUI();
     }
 
@@ -1800,15 +1885,15 @@
         }
         document.getElementById('player-round-label').textContent = gameState.round;
         document.getElementById('player-pass-toggle').checked = Boolean(me.passIntent);
-
-        // 計算我方即時剩餘時間：若已鎖定或放手則立即扣除 lastBid 凍結顯示；若按實中則即時倒數
+        // 計算我方即時剩餘時間：若已放手鎖定則立即扣除 lastBid 凍結顯示；若按實中則即時倒數
         let liveRemaining = me.remaining;
         if (gameState.phase === 'bidding') {
-          if (!me.holding && me.lastBid !== null) {
-            liveRemaining = Math.max(0, me.remaining - me.lastBid);
-          } else if (me.holding && !me.passIntent && gameState.biddingStart) {
-            const elapsed = (now - gameState.biddingStart) / 1000;
-            liveRemaining = Math.max(0, me.remaining - elapsed);
+          if ((!me.holding || me.lockedOut) && me.lastBid !== null) {
+            liveRemaining = Math.max(0, Number((me.remaining - me.lastBid).toFixed(1)));
+          } else if (me.holding && !me.passIntent) {
+            const startTs = localHold.biddingStartLocal || gameState.biddingStart || now;
+            const elapsed = Math.max(0, (now - startTs) / 1000);
+            liveRemaining = Math.max(0, Number((me.remaining - elapsed).toFixed(1)));
           }
         }
         document.getElementById('player-own-remaining').textContent = formatTime(liveRemaining);
@@ -1845,16 +1930,14 @@
           mainTxt.textContent = `倒數 ${left}s · 請繼續按實！`;
           subTxt.textContent = '放手將取消倒數';
         } else if (gameState.phase === 'bidding') {
-          const redUsedNow = gameState.red.holding && !gameState.red.passIntent && gameState.biddingStart
-            ? Math.min(gameState.red.remaining, (now - gameState.biddingStart) / 1000)
-            : (gameState.red.lastBid !== null ? gameState.red.lastBid : (gameState.red.liveUsed || 0));
-          const blueUsedNow = gameState.blue.holding && !gameState.blue.passIntent && gameState.biddingStart
-            ? Math.min(gameState.blue.remaining, (now - gameState.biddingStart) / 1000)
-            : (gameState.blue.lastBid !== null ? gameState.blue.lastBid : (gameState.blue.liveUsed || 0));
+          const myStartTs = localHold.biddingStartLocal || gameState.biddingStart || now;
+          const myUsedNow = me.holding && !me.passIntent
+            ? Math.min(me.remaining, Math.max(0, (now - myStartTs) / 1000))
+            : (me.lastBid !== null ? me.lastBid : (me.liveUsed || 0));
 
           if (me.holding && !me.lockedOut) {
-            banner.textContent = `🔥 同步計時中｜🔴 已用 ${redUsedNow.toFixed(1)}s · 🔵 已用 ${blueUsedNow.toFixed(1)}s`;
-            mainTxt.textContent = me.passIntent ? '按實中（放手即 0.0s 棄標）' : `按實計時中（已用 ${(isRed ? redUsedNow : blueUsedNow).toFixed(1)}s）`;
+            banner.textContent = `🔥 同步計時中 · 放手即停止並鎖定本回合出價`;
+            mainTxt.textContent = me.passIntent ? '按實中（放手即 0.0s 棄標）' : `按實計時中（已用 ${myUsedNow.toFixed(1)}s）`;
             subTxt.textContent = '鬆開手指立即停止計時並鎖定';
           } else {
             banner.textContent = `🔒 你已放手鎖定，等待對手放手並由主持人解鎖...`;
@@ -2069,6 +2152,9 @@
         if (now - gameState.countdownStart >= 3000) {
           gameState.phase = 'bidding';
           gameState.biddingStart = now;
+          if (localHold.active) {
+            localHold.biddingStartLocal = now;
+          }
           gameState.red.liveUsed = 0;
           gameState.blue.liveUsed = 0;
           // 保底檢查：若進入 bidding 瞬間雙方都已不在按實狀態，立即結算
@@ -2078,10 +2164,15 @@
             settleRound();
             return;
           }
-          syncGameState();
+          if (session.role === 'host') {
+            syncGameState();
+          }
         }
         renderAllUI();
       } else if (gameState.phase === 'bidding' && gameState.biddingStart) {
+        if (localHold.active && !localHold.biddingStartLocal) {
+          localHold.biddingStartLocal = now;
+        }
         // 保底自動結算：若狀態同步後雙方皆已放手但尚未進入 result，立即觸發結算（僅由主持人執行）
         if (session.role === 'host' && !gameState.red.holding && !gameState.blue.holding) {
           if (gameState.red.lastBid === null) gameState.red.lastBid = 0;
