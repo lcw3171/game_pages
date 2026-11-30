@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Party Game Hub | 派對心理博弈遊戲大廳</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    .game-card {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-6px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#090d16] to-black">
+
+  <!-- 頂部品牌標題列 -->
+  <header class="w-full max-w-5xl mx-auto px-4 sm:px-8 pt-10 pb-6 text-center space-y-3">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-black tracking-widest uppercase">
+      <span>🎲</span> PARTY &amp; MIND GAMES
+    </div>
+    <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight">
+      聚會心理博弈遊戲庫
+    </h1>
+    <p class="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
+      請選擇今日要挑戰的遊戲，支援手機與大螢幕投影同步連線遊玩
+    </p>
+  </header>
+
+  <!-- 遊戲選擇卡片區 -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-6 flex items-center">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+
+      <!-- 遊戲 1：時間拍賣 Time Auction -->
+      <a href="time-auction.html" class="game-card group relative rounded-3xl bg-slate-900/90 border-2 border-slate-800 hover:border-amber-400 p-6 sm:p-8 flex flex-col justify-between shadow-2xl overflow-hidden">
+        <!-- 背景裝飾光暈 -->
+        <div class="absolute -right-12 -top-12 w-40 h-40 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition"></div>
+
+        <div class="space-y-4 relative z-10">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-black">
+              GAME 01 • 心理博弈
+            </span>
+            <span class="text-xs font-bold text-slate-400">2 人對戰 + 主持人投影</span>
+          </div>
+
+          <div class="flex items-center gap-4 pt-1">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/20 shrink-0">
+              ⏳
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-black text-white group-hover:text-amber-400 transition">
+                時間拍賣
+              </h2>
+              <div class="text-xs font-bold text-slate-400 tracking-wider uppercase mt-0.5">
+                Time Auction • 19 Rounds
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            每人擁有 <strong class="text-amber-400">2:00.0</strong> 時間籌碼，雙人同時按實觸發倒數！鬥膽量撐到最後一刻放手贏取分數，只有得標方才會公開剩餘秒數，支援「不競技」防讀心策略。
+          </p>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between relative z-10">
+          <div class="flex items-center gap-2 text-[11px] text-slate-400 font-semibold">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">先達 10 分勝</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">橫屏投影支援</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 group-hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm transition">
+            立即遊玩 <span>→</span>
+          </span>
+        </div>
+      </a>
+
+      <!-- 遊戲 2：天秤審判 King of Diamonds -->
+      <a href="scale-judge.html" class="game-card group relative rounded-3xl bg-slate-900/90 border-2 border-slate-800 hover:border-red-500 p-6 sm:p-8 flex flex-col justify-between shadow-2xl overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-40 h-40 bg-red-500/10 rounded-full blur-2xl group-hover:bg-red-500/20 transition"></div>
+
+        <div class="space-y-4 relative z-10">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-xl bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-black">
+              GAME 02 • 心理博弈審判
+            </span>
+            <span class="text-xs font-bold text-slate-400">5–10 人局 • P2P 跨手機直連</span>
+          </div>
+
+          <div class="flex items-center gap-4 pt-1">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-600 to-rose-800 flex items-center justify-center text-3xl shadow-lg shadow-red-500/20 shrink-0">
+              ♦
+            </div>
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-black text-white group-hover:text-red-400 transition">
+                天秤審判
+              </h2>
+              <div class="text-xs font-bold text-slate-400 tracking-wider uppercase mt-0.5">
+                King of Diamonds • 0.8x Average
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            起始 <strong class="text-amber-400">10 分</strong>，每回合選取 <strong class="text-white">1–100</strong>，最貼近全場有效平均數 <strong class="text-red-400">× 0.8</strong> 者勝出！支援一鍵分享邀請網址、同數無效與精準重擊進階規則。
+          </p>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between relative z-10">
+          <div class="flex items-center gap-2 text-[11px] text-slate-400 font-semibold">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">多裝置連線</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">協作主持支援</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 group-hover:bg-red-500 text-white font-black text-xs sm:text-sm transition">
+            立即遊玩 <span>→</span>
+          </span>
+        </div>
+      </a>
+
+    </div>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="w-full max-w-5xl mx-auto px-4 py-6 text-center text-xs text-slate-500">
+    Hosted on GitHub Pages • <span class="text-slate-400 font-semibold">lcw3171.github.io/game_pages/</span>
+  </footer>
+</body>
+</html>
