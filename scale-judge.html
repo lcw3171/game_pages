@@ -8,7 +8,6 @@
   <meta name="theme-color" content="#09090b" />
   <title>♦ 天秤審判 — 心理博弈對戰系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PeerJS will be loaded asynchronously with multi-CDN fallback so buttons NEVER freeze -->
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -31,7 +30,6 @@
         linear-gradient(to bottom, #09090b, #050507);
     }
 
-    /* Reference-inspired Scale & Grid Background for Projector */
     .scale-blueprint-bg {
       background-color: #0b0b0c;
       background-image:
@@ -74,14 +72,6 @@
       font-weight: 900;
       border-color: #f87171;
       box-shadow: 0 0 18px rgba(220, 38, 38, 0.65);
-    }
-
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 15px rgba(245, 158, 11, 0.25); }
-      50% { box-shadow: 0 0 28px rgba(245, 158, 11, 0.6); }
-    }
-    .winner-glow {
-      animation: pulseGlow 2s infinite;
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -137,14 +127,12 @@
   <!-- ================= VIEW 0: GAME LOBBY ================= -->
   <div id="view-lobby" class="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
     <div class="max-w-xl w-full">
-      <!-- Top Badge Bar -->
       <div class="flex items-center justify-center mb-4">
         <span class="px-3 py-1 rounded-full bg-red-950/60 border border-red-800/60 text-red-400 text-[11px] font-bold tracking-widest">
           ♦ KING OF DIAMONDS
         </span>
       </div>
 
-      <!-- Header Brand -->
       <div class="text-center mb-8">
         <h1 class="font-title text-4xl sm:text-5xl font-black text-white tracking-wider drop-shadow-[0_0_20px_rgba(220,38,38,0.45)]">
           天 秤 審 判
@@ -971,4 +959,16 @@
             round: gameState.round,
             phase: gameState.phase,
             answer: gameState.answer,
-            winn... （87 KB 剩餘）
+            winnerIds: gameState.winnerIds,
+            invalidNumbers: gameState.invalidNumbers,
+            roundNotice: gameState.roundNotice,
+            players: gameState.players
+          } : null
+        });
+
+        showToast(`🎙️ 協作主持「${session.name}」已進入房間 (${getActiveCoHostCount() + 1}/${MAX_HOST_DEVICES} 部主持裝置)`, 'success');
+        return;
+      }
+
+      if (data.type === 'HOST_REMOTE_ACTION') {
+        const... （85 KB 剩餘）
