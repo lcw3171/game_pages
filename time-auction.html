@@ -516,6 +516,10 @@
     <!-- 場控操作按鈕列 -->
     <div class="glass-panel rounded-2xl p-4 border border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex flex-wrap gap-2">
+        <button id="btn-host-unlock-next" type="button" onclick="hostUnlockNextRound()"
+          class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-black text-black shadow-lg transition">
+          🔓 解鎖並進入下一回合
+        </button>
         <button type="button" onclick="hostForceStartBidding()"
           class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white transition">
           ⚡ 立即開始本回合競投
@@ -701,6 +705,8 @@
           remaining: INITIAL_TIME_SEC,
           publicRemaining: INITIAL_TIME_SEC,
           holding: false,
+          lockedOut: false,
+          liveUsed: 0,
           passIntent: false,
           lastBid: null
         },
@@ -711,6 +717,8 @@
           remaining: INITIAL_TIME_SEC,
           publicRemaining: INITIAL_TIME_SEC,
           holding: false,
+          lockedOut: false,
+          liveUsed: 0,
           passIntent: false,
           lastBid: null
         }
@@ -1465,16 +1473,20 @@
 
     function startHold(team) {
       if (!gameState || !team || isFreezeActive || gameState.phase === 'gameover' || gameState.phase === 'result') return;
+      if (gameState[team].lockedOut) return;
       if (session.team === team) {
         localHold.active = true;
         localHold.team = team;
       }
       gameState[team].holding = true;
       gameState[team].lastBid = null;
+      gameState[team].liveUsed = 0;
 
       if (gameState.phase === 'waiting' && gameState.red.holding && gameState.blue.holding) {
         gameState.phase = 'countdown';
         gameState.countdownStart = Date.now();
+        gameState.red.liveUsed = 0;
+        gameState.blue.liveUsed = 0;
       }
       syncGameState({ action: 'HOLD_START' });
       renderAllUI();
@@ -1507,6 +1519,8 @@
           gameState.countdownStart = null;
           gameState.red.lastBid = null;
           gameState.blue.lastBid = null;
+          gameState.red.liveUsed = 0;
+          gameState.blue.liveUsed = 0;
           syncGameState({ action: 'HOLD_END', releasedAt: now });
           renderAllUI();
           return;
@@ -1514,6 +1528,7 @@
       }
 
       if (gameState.phase === 'bidding') {
+        playerObj.lockedOut = true;
         if (wasHolding || playerObj.lastBid === null) {
           if (playerObj.passIntent) {
             playerObj.lastBid = 0;
@@ -1525,9 +1540,10 @@
             const capped = Math.min(playerObj.remaining, elapsed);
             playerObj.lastBid = Number(capped.toFixed(1));
           }
+          playerObj.liveUsed = playerObj.lastBid;
         }
 
-        // 只要雙方都已放手（!holding），無論哪一方最後放手都立即結算
+        // 只要雙方都已放手（!holding），無論哪一方最後放手都立即結算並鎖定等待主持人解鎖
         if (!gameState.red.holding && !gameState.blue.holding) {
           if (gameState.red.lastBid === null) gameState.red.lastBid = 0;
           if (gameState.blue.lastBid === null) gameState.blue.lastBid = 0;
@@ -1550,8 +1566,12 @@
       const rBid = gameState.red.lastBid !== null ? gameState.red.lastBid : 0;
       const bBid = gameState.blue.lastBid !== null ? gameState.blue.lastBid : 0;
 
+      gameState.red.liveUsed = rBid;
+      gameState.blue.liveUsed = bBid;
       gameState.red.remaining = Math.max(0, Number((gameState.red.remaining - rBid).toFixed(1)));
       gameState.blue.remaining = Math.max(0, Number((gameState.blue.remaining - bBid).toFixed(1)));
+      gameState.red.lockedOut = true;
+      gameState.blue.lockedOut = true;
 
       let roundWinner = 'none';
       let winBidTime = 0;
@@ -1562,13 +1582,13 @@
         winBidTime = rBid;
         gameState.red.score += 1;
         gameState.red.publicRemaining = gameState.red.remaining;
-        summary = `🏆 ${gameState.red.name} 得標（出價 ${rBid.toFixed(1)} 秒）`;
+        summary = `🏆 ${gameState.red.name} 得標（紅用 ${rBid.toFixed(1)}s / 藍用 ${bBid.toFixed(1)}s）`;
       } else if (bBid > rBid) {
         roundWinner = 'blue';
         winBidTime = bBid;
         gameState.blue.score += 1;
         gameState.blue.publicRemaining = gameState.blue.remaining;
-        summary = `🏆 ${gameState.blue.name} 得標（出價 ${bBid.toFixed(1)} 秒）`;
+        summary = `🏆 ${gameState.blue.name} 得標（藍用 ${bBid.toFixed(1)}s / 紅用 ${rBid.toFixed(1)}s）`;
       } else {
         roundWinner = 'none';
         winBidTime = rBid;
@@ -1583,34 +1603,45 @@
       });
 
       gameState.lastResultText = summary;
-      gameState.phase = 'result';
+
+      // 檢查是否已達最終勝利或第 19 回合結束；否則保持鎖定狀態直到主持人按「解鎖並進入下一回合」
+      if (gameState.red.score >= WIN_SCORE_TARGET || gameState.blue.score >= WIN_SCORE_TARGET || gameState.round >= TOTAL_ROUNDS) {
+        gameState.phase = 'gameover';
+        if (gameState.red.score > gameState.blue.score) gameState.winnerTeam = 'red';
+        else if (gameState.blue.score > gameState.red.score) gameState.winnerTeam = 'blue';
+        else gameState.winnerTeam = 'draw';
+      } else {
+        gameState.phase = 'result';
+      }
+
       syncGameState();
       renderAllUI();
+    }
 
-      setTimeout(() => {
-        if (!gameState || gameState.phase !== 'result') return;
-        if (gameState.red.score >= WIN_SCORE_TARGET || gameState.blue.score >= WIN_SCORE_TARGET || gameState.round >= TOTAL_ROUNDS) {
-          gameState.phase = 'gameover';
-          if (gameState.red.score > gameState.blue.score) gameState.winnerTeam = 'red';
-          else if (gameState.blue.score > gameState.red.score) gameState.winnerTeam = 'blue';
-          else gameState.winnerTeam = 'draw';
-          syncGameState();
-          renderAllUI();
-        } else {
-          gameState.round += 1;
-          gameState.phase = 'waiting';
-          gameState.countdownStart = null;
-          gameState.biddingStart = null;
-          gameState.red.holding = false;
-          gameState.blue.holding = false;
-          gameState.red.lastBid = null;
-          gameState.blue.lastBid = null;
-          gameState.red.passIntent = false;
-          gameState.blue.passIntent = false;
-          syncGameState();
-          renderAllUI();
-        }
-      }, 2800);
+    function hostUnlockNextRound() {
+      if (!gameState || gameState.phase === 'gameover') return;
+      if (gameState.phase !== 'result') {
+        showToast('目前回合尚未完成結算，若要重設請按「重設本回合」', 'warning');
+        return;
+      }
+      gameState.round += 1;
+      gameState.phase = 'waiting';
+      gameState.countdownStart = null;
+      gameState.biddingStart = null;
+      gameState.lastResultText = '';
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+      gameState.red.lockedOut = false;
+      gameState.blue.lockedOut = false;
+      gameState.red.liveUsed = 0;
+      gameState.blue.liveUsed = 0;
+      gameState.red.lastBid = null;
+      gameState.blue.lastBid = null;
+      gameState.red.passIntent = false;
+      gameState.blue.passIntent = false;
+      syncGameState();
+      renderAllUI();
+      showToast(`🔓 已解鎖！進入第 ${gameState.round} 回合，雙方可按實開始競投`, 'success');
     }
 
     // ================= 6. 主持人／協作主持人場控 =================
@@ -1620,6 +1651,10 @@
       gameState.biddingStart = Date.now();
       gameState.red.holding = true;
       gameState.blue.holding = true;
+      gameState.red.lockedOut = false;
+      gameState.blue.lockedOut = false;
+      gameState.red.liveUsed = 0;
+      gameState.blue.liveUsed = 0;
       gameState.red.lastBid = null;
       gameState.blue.lastBid = null;
       syncGameState();
@@ -1649,6 +1684,10 @@
       gameState.phase = 'waiting';
       gameState.red.holding = false;
       gameState.blue.holding = false;
+      gameState.red.lockedOut = false;
+      gameState.blue.lockedOut = false;
+      gameState.red.liveUsed = 0;
+      gameState.blue.liveUsed = 0;
       gameState.red.lastBid = null;
       gameState.blue.lastBid = null;
       syncGameState();
@@ -1661,15 +1700,20 @@
       gameState.phase = 'waiting';
       gameState.countdownStart = null;
       gameState.biddingStart = null;
+      gameState.lastResultText = '';
       gameState.red.holding = false;
       gameState.blue.holding = false;
+      gameState.red.lockedOut = false;
+      gameState.blue.lockedOut = false;
+      gameState.red.liveUsed = 0;
+      gameState.blue.liveUsed = 0;
       gameState.red.lastBid = null;
       gameState.blue.lastBid = null;
       gameState.red.passIntent = false;
       gameState.blue.passIntent = false;
       syncGameState();
       renderAllUI();
-      showToast('🔄 已重設本回合狀態', 'info');
+      showToast('🔄 已重設並解鎖本回合狀態', 'info');
     }
 
     function hostResetFullMatch() {
@@ -1761,40 +1805,54 @@
         const holdBtn = document.getElementById('holdButton');
         const mainTxt = document.getElementById('hold-btn-main-text');
         const subTxt = document.getElementById('hold-btn-sub-text');
+        const isLockedOut = Boolean(me.lockedOut || gameState.phase === 'result' || gameState.phase === 'gameover');
 
-        holdBtn.className = `hold-pad w-full py-12 sm:py-16 rounded-3xl border-2 text-white shadow-2xl flex flex-col items-center justify-center gap-2 ${
-          isRed
-            ? 'bg-gradient-to-b from-red-600 to-red-800 border-red-400/60'
-            : 'bg-gradient-to-b from-blue-600 to-blue-800 border-blue-400/60'
-        } ${me.holding ? 'is-holding ring-4 ring-amber-400' : ''}`;
+        holdBtn.disabled = isLockedOut;
+
+        if (isLockedOut) {
+          holdBtn.className = 'hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-zinc-900 border-2 border-zinc-700 text-zinc-500 shadow-inner flex flex-col items-center justify-center gap-2 cursor-not-allowed opacity-75';
+        } else {
+          holdBtn.className = `hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl border-2 text-white shadow-2xl flex flex-col items-center justify-center gap-2 ${
+            isRed
+              ? 'bg-gradient-to-b from-red-600 to-red-800 border-red-400/60'
+              : 'bg-gradient-to-b from-blue-600 to-blue-800 border-blue-400/60'
+          } ${me.holding ? 'is-holding ring-4 ring-amber-400' : ''}`;
+        }
 
         if (gameState.phase === 'gameover') {
           banner.textContent = '🏁 比賽結束！請觀看現場投影大螢幕最終結果';
-          mainTxt.textContent = '比賽已結束';
+          mainTxt.textContent = '🔒 比賽已結束';
           subTxt.textContent = `你的最終剩餘時間：${formatTime(me.remaining)}`;
         } else if (gameState.phase === 'result') {
-          banner.textContent = gameState.lastResultText || '本回合已開標結算';
-          mainTxt.textContent = '等待進入下一回合...';
-          subTxt.textContent = '請勿提前按實';
+          banner.textContent = `🔒 ${gameState.lastResultText || '本回合已開標結算'} · 等待主持人解鎖`;
+          mainTxt.textContent = '🔒 已鎖定 · 等待主持人解鎖';
+          subTxt.textContent = '主持人解鎖下一回合後才可再次按實競投';
         } else if (gameState.phase === 'countdown') {
           const left = Math.max(0, 3 - (now - gameState.countdownStart) / 1000).toFixed(1);
-          banner.textContent = `⏱️ 雙方已按實！${left} 秒後正式開始競投計時`;
+          banner.textContent = `⏱️ 雙方已同時按實！${left} 秒後開始同步計時`;
           mainTxt.textContent = `倒數 ${left}s · 請繼續按實！`;
           subTxt.textContent = '放手將取消倒數';
         } else if (gameState.phase === 'bidding') {
+          const redUsedNow = gameState.red.holding && !gameState.red.passIntent && gameState.biddingStart
+            ? Math.min(gameState.red.remaining, (now - gameState.biddingStart) / 1000)
+            : (gameState.red.lastBid || gameState.red.liveUsed || 0);
+          const blueUsedNow = gameState.blue.holding && !gameState.blue.passIntent && gameState.biddingStart
+            ? Math.min(gameState.blue.remaining, (now - gameState.biddingStart) / 1000)
+            : (gameState.blue.lastBid || gameState.blue.liveUsed || 0);
+
           if (me.holding) {
-            banner.textContent = '🔥 正在暗標計時中！隨時放手即可鎖定出價';
-            mainTxt.textContent = me.passIntent ? '按實中（放手即 0.0s 棄標）' : '按實計時中...';
-            subTxt.textContent = '鬆開手指立即停止計時';
+            banner.textContent = `🔥 同步計時中｜🔴 已用 ${redUsedNow.toFixed(1)}s · 🔵 已用 ${blueUsedNow.toFixed(1)}s`;
+            mainTxt.textContent = me.passIntent ? '按實中（放手即 0.0s 棄標）' : `按實計時中（已用 ${(isRed ? redUsedNow : blueUsedNow).toFixed(1)}s）`;
+            subTxt.textContent = '鬆開手指立即停止計時並鎖定';
           } else {
-            banner.textContent = '🔒 你已放手鎖定出價，等待對手放手開標...';
-            mainTxt.textContent = `已鎖定出價（${(me.lastBid || 0).toFixed(1)} 秒）`;
-            subTxt.textContent = '等待對手結束本回合';
+            banner.textContent = `🔒 你已放手鎖定，等待對手放手並由主持人解鎖...`;
+            mainTxt.textContent = `🔒 已鎖定出價（${(me.lastBid || 0).toFixed(1)} 秒）`;
+            subTxt.textContent = '不可再次按實 · 等待主持人解鎖';
           }
         } else {
           banner.textContent = me.holding ? '✅ 你已按實！等待對手同時按實觸發...' : '請雙方同時按實下方按鈕開始本回合';
           mainTxt.textContent = me.holding ? '已按實 · 等待對手...' : '按實開始競投';
-          subTxt.textContent = '長按持續計時 · 放手即鎖定出價';
+          subTxt.textContent = '雙方同時按下後開始同步計時';
         }
       }
 
@@ -1809,16 +1867,20 @@
       document.getElementById('proj-blue-public-time').textContent = formatTime(gameState.blue.publicRemaining);
 
       const redHoldBadge = document.getElementById('proj-red-hold-badge');
-      redHoldBadge.textContent = gameState.red.holding ? '🔥 按實中' : '未按實';
+      redHoldBadge.textContent = gameState.red.holding ? '🔥 按實中' : gameState.red.lockedOut ? '🔒 已鎖定' : '未按實';
       redHoldBadge.className = gameState.red.holding
         ? 'px-2.5 py-0.5 rounded-full bg-amber-500 text-black text-[11px] font-black animate-pulse'
-        : 'px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-400';
+        : gameState.red.lockedOut
+          ? 'px-2.5 py-0.5 rounded-full bg-red-950 border border-red-600 text-red-300 text-[11px] font-bold'
+          : 'px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-400';
 
       const blueHoldBadge = document.getElementById('proj-blue-hold-badge');
-      blueHoldBadge.textContent = gameState.blue.holding ? '🔥 按實中' : '未按實';
+      blueHoldBadge.textContent = gameState.blue.holding ? '🔥 按實中' : gameState.blue.lockedOut ? '🔒 已鎖定' : '未按實';
       blueHoldBadge.className = gameState.blue.holding
         ? 'px-2.5 py-0.5 rounded-full bg-amber-500 text-black text-[11px] font-black animate-pulse'
-        : 'px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-400';
+        : gameState.blue.lockedOut
+          ? 'px-2.5 py-0.5 rounded-full bg-blue-950 border border-blue-600 text-blue-300 text-[11px] font-bold'
+          : 'px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-[11px] font-bold text-zinc-400';
 
       const projBanner = document.getElementById('proj-center-banner');
       if (gameState.phase === 'gameover') {
@@ -1827,7 +1889,7 @@
           ? '🏁 19 回合結束 · 雙方平手！'
           : `👑 最終勝出者：<span class="text-amber-400">${winName}</span>！`;
       } else if (gameState.phase === 'result') {
-        projBanner.textContent = gameState.lastResultText;
+        projBanner.textContent = `${gameState.lastResultText}（等待主持人解鎖下一回合）`;
       } else if (gameState.phase === 'countdown') {
         const left = Math.max(0, 3 - (now - gameState.countdownStart) / 1000).toFixed(1);
         projBanner.textContent = `⏱️ 準備倒數：${left} 秒`;
@@ -1849,16 +1911,16 @@
                 ? 'bg-blue-950/70 border-blue-700/70 text-blue-300'
                 : 'bg-zinc-900 border-zinc-700 text-zinc-400';
             cells.push(`
-              <div class="px-2 py-1 rounded-lg border text-[10px] sm:text-xs flex items-center justify-between gap-1 ${badgeColor}">
-                <span class="font-number font-bold text-zinc-400">R${r}</span>
-                <span class="font-bold truncate">${rec.teamName}</span>
-                <span class="font-number font-black text-amber-300 shrink-0">${rec.bidTime.toFixed(1)}s</span>
+              <div class="px-2 py-1 rounded border ${badgeColor} flex items-center justify-between text-[10px] sm:text-xs font-number">
+                <span class="font-bold">R${r}</span>
+                <span class="truncate max-w-[68px] font-sans font-bold">${rec.teamName}</span>
+                <span>${rec.bidTime.toFixed(1)}s</span>
               </div>
             `);
           } else {
             cells.push(`
-              <div class="px-2 py-1 rounded-lg bg-zinc-900/40 border border-zinc-800/70 text-[10px] sm:text-xs flex items-center justify-between text-zinc-600">
-                <span class="font-number">R${r}</span>
+              <div class="px-2 py-1 rounded border border-zinc-800/70 bg-zinc-900/40 flex items-center justify-between text-[10px] sm:text-xs font-number text-zinc-600">
+                <span>R${r}</span>
                 <span>--</span>
               </div>
             `);
@@ -1867,36 +1929,68 @@
         histGrid.innerHTML = cells.join('');
       }
 
-      // 3) 更新主持人／協作主持人後台（唯讀顯示入房玩家名稱與狀態）
-      document.getElementById('host-room-code-big').textContent = gameState.roomCode;
-      document.getElementById('host-invite-url').value = buildInviteUrl(gameState.roomCode);
+      // 3) 更新主持人／協作主持人控台（唯讀顯示參加者自訂名稱與入房狀態）
+      const hostCodeEl = document.getElementById('host-room-code-big');
+      const hostUrlEl = document.getElementById('host-invite-url');
+      if (hostCodeEl) hostCodeEl.textContent = gameState.roomCode;
+      if (hostUrlEl) hostUrlEl.value = buildInviteUrl(gameState.roomCode);
 
-      document.getElementById('host-display-red-name').textContent = gameState.red.name;
-      const redJoinTag = document.getElementById('host-red-joined-tag');
-      if (redJoinTag) {
-        redJoinTag.textContent = gameState.red.joined ? '已入房' : '未入房';
-        redJoinTag.className = gameState.red.joined
+      const hostRedName = document.getElementById('host-display-red-name');
+      const hostBlueName = document.getElementById('host-display-blue-name');
+      if (hostRedName) hostRedName.textContent = gameState.red.name;
+      if (hostBlueName) hostBlueName.textContent = gameState.blue.name;
+
+      const redTag = document.getElementById('host-red-joined-tag');
+      const blueTag = document.getElementById('host-blue-joined-tag');
+      if (redTag) {
+        redTag.textContent = gameState.red.joined ? '已入房' : '未入房';
+        redTag.className = gameState.red.joined
+          ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-bold shrink-0'
+          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0';
+      }
+      if (blueTag) {
+        blueTag.textContent = gameState.blue.joined ? '已入房' : '未入房';
+        blueTag.className = gameState.blue.joined
           ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-bold shrink-0'
           : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0';
       }
 
-      document.getElementById('host-display-blue-name').textContent = gameState.blue.name;
-      const blueJoinTag = document.getElementById('host-blue-joined-tag');
-      if (blueJoinTag) {
-        blueJoinTag.textContent = gameState.blue.joined ? '已入房' : '未入房';
-        blueJoinTag.className = gameState.blue.joined
-          ? 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-bold shrink-0'
-          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] font-bold shrink-0';
-      }
-
-      document.getElementById('host-red-status').textContent = gameState.red.holding ? '🔥 按實中' : '未按實';
-      document.getElementById('host-blue-status').textContent = gameState.blue.holding ? '🔥 按實中' : '未按實';
+      document.getElementById('host-red-status').textContent = gameState.red.holding ? '🔥 按實中' : gameState.red.lockedOut ? '🔒 已鎖定' : '未按實';
+      document.getElementById('host-blue-status').textContent = gameState.blue.holding ? '🔥 按實中' : gameState.blue.lockedOut ? '🔒 已鎖定' : '未按實';
       document.getElementById('host-red-score').textContent = gameState.red.score;
       document.getElementById('host-blue-score').textContent = gameState.blue.score;
-      document.getElementById('host-red-real').textContent = formatTime(gameState.red.remaining);
-      document.getElementById('host-blue-real').textContent = formatTime(gameState.blue.remaining);
+
+      // 雙方同時按下後即時同步計算並更新紅隊與藍隊用掉的時間與即時剩餘時間
+      let hostRedUsed = gameState.red.lastBid !== null ? gameState.red.lastBid : (gameState.red.liveUsed || 0);
+      let hostBlueUsed = gameState.blue.lastBid !== null ? gameState.blue.lastBid : (gameState.blue.liveUsed || 0);
+      let hostRedLiveRem = gameState.red.remaining;
+      let hostBlueLiveRem = gameState.blue.remaining;
+
+      if (gameState.phase === 'bidding' && gameState.biddingStart) {
+        const elapsed = Math.max(0, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
+        if (gameState.red.holding) {
+          hostRedUsed = gameState.red.passIntent ? 0 : Math.min(gameState.red.remaining, elapsed);
+          hostRedLiveRem = Math.max(0, gameState.red.remaining - hostRedUsed);
+        }
+        if (gameState.blue.holding) {
+          hostBlueUsed = gameState.blue.passIntent ? 0 : Math.min(gameState.blue.remaining, elapsed);
+          hostBlueLiveRem = Math.max(0, gameState.blue.remaining - hostBlueUsed);
+        }
+      }
+
+      document.getElementById('host-red-real').textContent = `${formatTime(hostRedLiveRem)} (用 ${hostRedUsed.toFixed(1)}s)`;
+      document.getElementById('host-blue-real').textContent = `${formatTime(hostBlueLiveRem)} (用 ${hostBlueUsed.toFixed(1)}s)`;
       document.getElementById('host-red-pub').textContent = formatTime(gameState.red.publicRemaining);
       document.getElementById('host-blue-pub').textContent = formatTime(gameState.blue.publicRemaining);
+
+      const unlockBtn = document.getElementById('btn-host-unlock-next');
+      if (unlockBtn) {
+        const canUnlock = gameState.phase === 'result';
+        unlockBtn.disabled = !canUnlock;
+        unlockBtn.className = canUnlock
+          ? 'px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-black text-black shadow-lg animate-pulse transition'
+          : 'px-4 py-2.5 rounded-xl bg-zinc-800 text-zinc-500 text-xs font-bold cursor-not-allowed transition';
+      }
     }
 
     // ================= 8. 高頻計時迴圈與控制綁定 =================
@@ -1906,7 +2000,9 @@
 
       const onPress = (e) => {
         if (e.cancelable) e.preventDefault();
-        if (isFreezeActive) return;
+        if (isFreezeActive || !gameState) return;
+        if (session.team && gameState[session.team] && gameState[session.team].lockedOut) return;
+        if (gameState.phase === 'result' || gameState.phase === 'gameover') return;
         if (session.team && !localHold.active) {
           startHold(session.team);
         }
@@ -1932,6 +2028,9 @@
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Space' && session.team && !e.repeat) {
           e.preventDefault();
+          if (isFreezeActive || !gameState) return;
+          if (gameState[session.team] && gameState[session.team].lockedOut) return;
+          if (gameState.phase === 'result' || gameState.phase === 'gameover') return;
           if (!localHold.active) startHold(session.team);
         }
       });
@@ -1951,6 +2050,8 @@
         if (now - gameState.countdownStart >= 3000) {
           gameState.phase = 'bidding';
           gameState.biddingStart = now;
+          gameState.red.liveUsed = 0;
+          gameState.blue.liveUsed = 0;
           // 保底檢查：若進入 bidding 瞬間雙方都已不在按實狀態，立即結算
           if (!gameState.red.holding && !gameState.blue.holding) {
             if (gameState.red.lastBid === null) gameState.red.lastBid = 0;
@@ -1969,7 +2070,13 @@
           settleRound();
           return;
         }
-        const elapsed = (now - gameState.biddingStart) / 1000;
+        const elapsed = Math.max(0, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
+        if (gameState.red.holding) {
+          gameState.red.liveUsed = gameState.red.passIntent ? 0 : Math.min(gameState.red.remaining, elapsed);
+        }
+        if (gameState.blue.holding) {
+          gameState.blue.liveUsed = gameState.blue.passIntent ? 0 : Math.min(gameState.blue.remaining, elapsed);
+        }
         if (gameState.red.holding && elapsed >= gameState.red.remaining) {
           endHold('red', now);
           return;
@@ -2000,6 +2107,7 @@
       window.leaveFromFreezeOverlay = leaveFromFreezeOverlay;
       window.playerUpdateOwnName = playerUpdateOwnName;
       window.togglePassIntent = togglePassIntent;
+      window.hostUnlockNextRound = hostUnlockNextRound;
       window.hostForceStartBidding = hostForceStartBidding;
       window.hostSimulateAiRound = hostSimulateAiRound;
       window.hostUndoRound = hostUndoRound;
