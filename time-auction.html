@@ -1775,11 +1775,11 @@
         renderAllUI();
       } else if (gameState.phase === 'bidding') {
         const elapsed = (now - gameState.biddingStart) / 1000;
-        if (gameState.red.holding && !gameState.red.lockedOut && elapsed >= gameState.red.remaining) {
+        if (gameState.red.holding && !gameState.red.lockedOut && !gameState.red.passIntent && elapsed >= gameState.red.remaining) {
           endHold('red', now);
           return;
         }
-        if (gameState.blue.holding && !gameState.blue.lockedOut && elapsed >= gameState.blue.remaining) {
+        if (gameState.blue.holding && !gameState.blue.lockedOut && !gameState.blue.passIntent && elapsed >= gameState.blue.remaining) {
           endHold('blue', now);
           return;
         }
@@ -1978,7 +1978,9 @@
         document.getElementById('player-own-remaining').textContent = formatTime(me.remaining);
 
         let myUsedSeconds = 0.0;
-        if (me.lastBid !== null && me.lastBid !== undefined) {
+        if (me.passIntent) {
+          myUsedSeconds = 0.0;
+        } else if (me.lastBid !== null && me.lastBid !== undefined) {
           myUsedSeconds = Number(me.lastBid);
         } else if (gameState.phase === 'bidding' && me.holding && !me.lockedOut && gameState.biddingStart) {
           myUsedSeconds = Math.min(me.remaining, Math.max(0.1, Number(((now - gameState.biddingStart) / 1000).toFixed(1))));
@@ -1986,7 +1988,7 @@
         const usedValEl = document.getElementById('player-own-used-val');
         const usedBadgeEl = document.getElementById('player-own-used-badge');
         if (usedValEl && usedBadgeEl) {
-          usedValEl.textContent = `${myUsedSeconds.toFixed(1)} 秒`;
+          usedValEl.textContent = me.passIntent ? '0.0 秒（不競技）' : `${myUsedSeconds.toFixed(1)} 秒`;
           if (me.lockedOut || gameState.phase === 'result' || gameState.phase === 'gameover') {
             usedValEl.className = 'font-number font-black text-amber-400';
             usedBadgeEl.className = 'mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-950/50 border border-amber-500/60 text-xs sm:text-sm font-bold text-amber-200';
@@ -2171,22 +2173,26 @@
       document.getElementById('host-blue-score').textContent = gameState.blue.score;
 
       const liveBidSec = gameState.phase === 'bidding' && gameState.biddingStart ? Math.max(0, (now - gameState.biddingStart) / 1000) : 0;
-      const rLiveRem = gameState.red.holding && !gameState.red.lockedOut ? Math.max(0, gameState.red.remaining - liveBidSec) : gameState.red.remaining;
-      const bLiveRem = gameState.blue.holding && !gameState.blue.lockedOut ? Math.max(0, gameState.blue.remaining - liveBidSec) : gameState.blue.remaining;
+      const rLiveRem = gameState.red.holding && !gameState.red.lockedOut && !gameState.red.passIntent ? Math.max(0, gameState.red.remaining - liveBidSec) : gameState.red.remaining;
+      const bLiveRem = gameState.blue.holding && !gameState.blue.lockedOut && !gameState.blue.passIntent ? Math.max(0, gameState.blue.remaining - liveBidSec) : gameState.blue.remaining;
 
-      const rUsedStr = gameState.red.lastBid !== null
-        ? ` (用 ${gameState.red.lastBid.toFixed(1)}s)`
-        : (gameState.red.holding && !gameState.red.lockedOut && gameState.phase === 'bidding' ? ` (用 ${Math.min(gameState.red.remaining, liveBidSec).toFixed(1)}s)` : '');
-      const bUsedStr = gameState.blue.lastBid !== null
-        ? ` (用 ${gameState.blue.lastBid.toFixed(1)}s)`
-        : (gameState.blue.holding && !gameState.blue.lockedOut && gameState.phase === 'bidding' ? ` (用 ${Math.min(gameState.blue.remaining, liveBidSec).toFixed(1)}s)` : '');
+      const rUsedStr = gameState.red.passIntent
+        ? ' (不競技 0.0s)'
+        : gameState.red.lastBid !== null
+          ? ` (用 ${gameState.red.lastBid.toFixed(1)}s)`
+          : (gameState.red.holding && !gameState.red.lockedOut && gameState.phase === 'bidding' ? ` (用 ${Math.min(gameState.red.remaining, liveBidSec).toFixed(1)}s)` : '');
+      const bUsedStr = gameState.blue.passIntent
+        ? ' (不競技 0.0s)'
+        : gameState.blue.lastBid !== null
+          ? ` (用 ${gameState.blue.lastBid.toFixed(1)}s)`
+          : (gameState.blue.holding && !gameState.blue.lockedOut && gameState.phase === 'bidding' ? ` (用 ${Math.min(gameState.blue.remaining, liveBidSec).toFixed(1)}s)` : '');
 
       document.getElementById('host-red-real').textContent = formatTime(rLiveRem) + rUsedStr;
       document.getElementById('host-blue-real').textContent = formatTime(bLiveRem) + bUsedStr;
       document.getElementById('host-red-pub').textContent = formatTime(gameState.red.publicRemaining);
       document.getElementById('host-blue-pub').textContent = formatTime(gameState.blue.publicRemaining);
-      document.getElementById('host-red-status').textContent = gameState.red.lockedOut ? '🔒 已鎖定' : gameState.red.holding ? '🔥 按實中' : '未按實';
-      document.getElementById('host-blue-status').textContent = gameState.blue.lockedOut ? '🔒 已鎖定' : gameState.blue.holding ? '🔥 按實中' : '未按實';
+      document.getElementById('host-red-status').textContent = gameState.red.lockedOut ? '🔒 已鎖定' : gameState.red.holding ? (gameState.red.passIntent ? '🏳️ 不競技按實中' : '🔥 按實中') : (gameState.red.passIntent ? '🏳️ 宣告不競技' : '未按實');
+      document.getElementById('host-blue-status').textContent = gameState.blue.lockedOut ? '🔒 已鎖定' : gameState.blue.holding ? (gameState.blue.passIntent ? '🏳️ 不競技按實中' : '🔥 按實中') : (gameState.blue.passIntent ? '🏳️ 宣告不競技' : '未按實');
 
       const unlockBtn = document.getElementById('btn-host-unlock-next');
       if (unlockBtn) {
