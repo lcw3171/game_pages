@@ -627,7 +627,15 @@
     let pendingJoinMode = 'player';
     let selectedTeamDraft = 'red';
     let session = { role: null, team: null, roomCode: '' };
-    const localHold = { active: false, team: null, startedAt: 0, lastReleaseAt: 0 };
+    const localHold = {
+      active: false,
+      team: null,
+      startedAt: 0,
+      lastReleaseAt: 0,
+      releasedRound: null,
+      lockedBid: null,
+      retryTimer: null
+    };
     let gameState = null;
     let undoStack = [];
 
@@ -1329,9 +1337,16 @@
             conn.on('data', (msg) => {
               if (msg && msg.type === 'SYNC_STATE' && msg.state) {
                 if ((msg.state.roomCode || '').toUpperCase() !== rawCode) return;
-                if (session.team && !localHold.active && (Date.now() - localHold.lastReleaseAt < 1500)) {
-                  if (msg.state[session.team] && msg.state[session.team].holding && msg.state.round === gameState?.round) {
+                if (session.team && !localHold.active && localHold.releasedRound === msg.state.round && msg.state[session.team]) {
+                  if (msg.state[session.team].holding || !msg.state[session.team].lockedOut) {
                     msg.state[session.team].holding = false;
+                    msg.state[session.team].lockedOut = true;
+                    if (typeof localHold.lockedBid === 'number') {
+                      msg.state[session.team].lastBid = localHold.lockedBid;
+                    }
+                  } else if (localHold.retryTimer) {
+                    clearInterval(localHold.retryTimer);
+                    localHold.retryTimer = null;
                   }
                 }
                 gameState = msg.state;
@@ -1378,17 +1393,87 @@
               handleTeamJoinedOrReconnectedOnHost(ev.data.team, ev.data.teamName);
               return;
             }
+            if (ev.data.type === 'CLIENT_SYNC' && session.role === 'host') {
+              applyRemoteMergeToHostState(ev.data);
+              return;
+            }
             if (ev.data.type === 'SYNC_STATE' && ev.data.state) {
               const incomingState = ev.data.state;
-              if (session.team && !localHold.active && (Date.now() - localHold.lastReleaseAt < 1500)) {
-                if (incomingState[session.team] && incomingState[session.team].holding && incomingState.round === gameState?.round) {
+              if (session.team && !localHold.active && localHold.releasedRound === incomingState.round && incomingState[session.team]) {
+                if (incomingState[session.team].holding || !incomingState[session.team].lockedOut) {
                   incomingState[session.team].holding = false;
+                  incomingState[session.team].lockedOut = true;
+                  if (typeof localHold.lockedBid === 'number') {
+                    incomingState[session.team].lastBid = localHold.lockedBid;
+                  }
+                } else if (localHold.retryTimer) {
+                  clearInterval(localHold.retryTimer);
+                  localHold.retryTimer = null;
                 }
               }
               gameState = incomingState;
               renderAllUI();
             }
           };
+        } catch (e) {}
+      }
+    }
+
+    function applyRemoteMergeToHostState(incoming) {
+      if (!gameState || !incoming) return;
+      if (incoming.sourceTeam === 'red' || incoming.sourceTeam === 'blue') {
+        const t = incoming.sourceTeam;
+        const srcTeam = incoming.state && incoming.state[t];
+        if (srcTeam) {
+          gameState[t].joined = true;
+          if (srcTeam.name && srcTeam.name.trim()) {
+            gameState[t].name = srcTeam.name.trim();
+          }
+          gameState[t].passIntent = Boolean(srcTeam.passIntent);
+        }
+        if (incoming.action === 'HOLD_START') {
+          startHold(t);
+          return;
+        } else if (incoming.action === 'HOLD_END') {
+          endHold(t, incoming.releasedAt, incoming.clientBidSeconds);
+          return;
+        }
+      } else if (incoming.state) {
+        gameState = incoming.state;
+      }
+      syncGameState();
+      renderAllUI();
+    }
+
+    function syncGameState(extraMeta = null) {
+      if (!gameState || !session.roomCode) return;
+      gameState.updatedAt = Date.now();
+      try { localStorage.setItem(STORAGE_KEY_PREFIX + session.roomCode, JSON.stringify(gameState)); } catch (e) {}
+      if (session.role === 'host') {
+        if (broadcastChannel) {
+          try { broadcastChannel.postMessage({ type: 'SYNC_STATE', state: gameState }); } catch (e) {}
+        }
+        taHostConnections = taHostConnections.filter(c => c && c.conn && c.conn.open);
+        taHostConnections.forEach(c => {
+          try { c.conn.send({ type: 'SYNC_STATE', state: gameState }); } catch (e) {}
+        });
+      } else {
+        const clientPayload = {
+          type: 'CLIENT_SYNC',
+          sourceTeam: session.team || null,
+          action: extraMeta && extraMeta.action ? extraMeta.action : 'STATE_UPDATE',
+          releasedAt: extraMeta && extraMeta.releasedAt ? extraMeta.releasedAt : null,
+          clientBidSeconds: extraMeta && typeof extraMeta.clientBidSeconds === 'number' ? extraMeta.clientBidSeconds : null,
+          state: gameState
+        };
+        if (broadcastChannel) {
+          try { broadcastChannel.postMessage(clientPayload); } catch (e) {}
+        }
+        if (taClientConn && taClientConn.open) {
+          try { taClientConn.send(clientPayload); } catch (e) {}
+        }
+        try {
+          localStorage.setItem(`ta_client_evt_${session.roomCode}_${session.team || 'anon'}`, JSON.stringify({ ...clientPayload, ts: Date.now() }));
         } catch (e) {}
       }
     }
@@ -1469,9 +1554,15 @@
       if (!playerObj || playerObj.lockedOut) return;
 
       if (session.team === team) {
+        if (localHold.retryTimer) {
+          clearInterval(localHold.retryTimer);
+          localHold.retryTimer = null;
+        }
         localHold.active = true;
         localHold.team = team;
         localHold.startedAt = Date.now();
+        localHold.releasedRound = null;
+        localHold.lockedBid = null;
       }
 
       playerObj.holding = true;
@@ -1485,25 +1576,45 @@
       renderAllUI();
     }
 
+    function sendHoldEndWithRetry(team, releasedAt, bidSeconds) {
+      syncGameState({ action: 'HOLD_END', releasedAt, clientBidSeconds: bidSeconds });
+      if (session.role === 'host') return;
+      if (localHold.retryTimer) clearInterval(localHold.retryTimer);
+      let attempts = 0;
+      localHold.retryTimer = setInterval(() => {
+        attempts += 1;
+        if (!gameState || attempts > 25 || (gameState[team] && gameState[team].lockedOut && !gameState[team].holding && gameState.phase !== 'bidding')) {
+          clearInterval(localHold.retryTimer);
+          localHold.retryTimer = null;
+          return;
+        }
+        syncGameState({ action: 'HOLD_END', releasedAt, clientBidSeconds: bidSeconds });
+      }, 220);
+    }
+
     function endHold(team, remoteReleasedAt = null, remoteClientBid = null) {
       if (!gameState || !team) return;
 
+      const now = remoteReleasedAt || Date.now();
       let localElapsedSec = null;
       if (session.team === team) {
-        if (localHold.active && localHold.startedAt > 0) {
-          localElapsedSec = Math.max(0.1, Number(((Date.now() - localHold.startedAt) / 1000).toFixed(1)));
+        if (localHold.active) {
+          if (gameState.phase === 'bidding' && gameState.biddingStart) {
+            localElapsedSec = Math.max(0.1, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
+          } else if (localHold.startedAt > 0) {
+            localElapsedSec = Math.max(0.1, Number(((now - localHold.startedAt) / 1000).toFixed(1)));
+          }
         }
         localHold.active = false;
         localHold.team = null;
         localHold.startedAt = 0;
-        localHold.lastReleaseAt = Date.now();
+        localHold.lastReleaseAt = now;
       }
 
       const playerObj = gameState[team];
       if (!playerObj) return;
       const wasHolding = Boolean(playerObj.holding);
       playerObj.holding = false;
-      const now = remoteReleasedAt || Date.now();
 
       const inCountdownGrace = gameState.phase === 'countdown' && gameState.countdownStart && (now - gameState.countdownStart >= 2700);
       const isBiddingActive = gameState.phase === 'bidding' || inCountdownGrace;
@@ -1525,7 +1636,7 @@
           let bidVal = 0;
           if (playerObj.passIntent) {
             bidVal = 0;
-          } else if (typeof remoteClientBid === 'number' && remoteClientBid > 0) {
+          } else if (typeof remoteClientBid === 'number' && remoteClientBid >= 0) {
             bidVal = Math.min(playerObj.remaining, remoteClientBid);
           } else if (gameState.biddingStart) {
             const elapsed = Math.max(0.1, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
@@ -1541,12 +1652,17 @@
         }
         playerObj.lockedOut = true;
 
+        if (session.team === team) {
+          localHold.releasedRound = gameState.round;
+          localHold.lockedBid = playerObj.lastBid;
+        }
+
         const redDone = !gameState.red.holding && (gameState.red.lockedOut || gameState.red.lastBid !== null);
         const blueDone = !gameState.blue.holding && (gameState.blue.lockedOut || gameState.blue.lastBid !== null);
-        if (redDone && blueDone) {
+        if (session.role === 'host' && redDone && blueDone) {
           settleRound();
         } else {
-          syncGameState({ action: 'HOLD_END', releasedAt: now, clientBidSeconds: playerObj.lastBid });
+          sendHoldEndWithRetry(team, now, playerObj.lastBid);
           renderAllUI();
         }
         return;
@@ -1632,9 +1748,15 @@
       gameState.blue.lastBid = null;
       gameState.red.passIntent = false;
       gameState.blue.passIntent = false;
+      if (localHold.retryTimer) {
+        clearInterval(localHold.retryTimer);
+        localHold.retryTimer = null;
+      }
       localHold.active = false;
       localHold.team = null;
       localHold.startedAt = 0;
+      localHold.releasedRound = null;
+      localHold.lockedBid = null;
 
       syncGameState();
       renderAllUI();
@@ -1819,8 +1941,8 @@
 
       if (session.role === 'player') {
         badge.textContent = session.team === 'red' ? '🔴 紅方玩家' : '🔵 藍方玩家';
-        tabPlayer.style.display = 'inline-block';
-        tabProj.style.display = 'inline-block';
+        tabPlayer.style.display = 'none';
+        tabProj.style.display = 'none';
         tabHost.style.display = 'none';
       } else {
         badge.textContent = session.role === 'host' ? '👑 主持人' : '🎙️ 協作主持';
@@ -2141,6 +2263,15 @@
 
       window.addEventListener('storage', (ev) => {
         if (!ev || !ev.key || !session.roomCode) return;
+        if (ev.key.startsWith(`ta_client_evt_${session.roomCode}_`) && ev.newValue && session.role === 'host') {
+          try {
+            const clientEvt = JSON.parse(ev.newValue);
+            if (clientEvt && clientEvt.type === 'CLIENT_SYNC') {
+              applyRemoteMergeToHostState(clientEvt);
+            }
+          } catch (e) {}
+          return;
+        }
         if (ev.key === `ta_leave_${session.roomCode}` && ev.newValue && session.role === 'host') {
           try {
             const info = JSON.parse(ev.newValue);
@@ -2161,9 +2292,13 @@
           try {
             const parsed = JSON.parse(ev.newValue);
             if (parsed) {
-              if (session.team && !localHold.active && (Date.now() - localHold.lastReleaseAt < 1500)) {
-                if (parsed[session.team] && parsed[session.team].holding && parsed.round === gameState?.round) {
+              if (session.team && !localHold.active && localHold.releasedRound === parsed.round && parsed[session.team]) {
+                if (parsed[session.team].holding || !parsed[session.team].lockedOut) {
                   parsed[session.team].holding = false;
+                  parsed[session.team].lockedOut = true;
+                  if (typeof localHold.lockedBid === 'number') {
+                    parsed[session.team].lastBid = localHold.lockedBid;
+                  }
                 }
               }
               gameState = parsed;
