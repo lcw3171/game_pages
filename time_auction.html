@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>時間拍賣 Time Auction - 雙人心理博弈對戰</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* 競投脈衝發光動畫 */
+    @keyframes biddingPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 25px rgba(245, 158, 11, 0.45);
+      }
+      50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 55px rgba(245, 158, 11, 0.85);
+      }
+    }
+    .animate-bidding {
+      animation: biddingPulse 1.1s infinite ease-in-out;
+    }
+
+    /* 紅藍隊按住狀態發光 */
+    .hold-glow-red {
+      box-shadow: 0 0 45px rgba(239, 68, 68, 0.75), inset 0 0 25px rgba(255, 255, 255, 0.25);
+      transform: scale(0.96);
+    }
+    .hold-glow-blue {
+      box-shadow: 0 0 45px rgba(59, 130, 246, 0.75), inset 0 0 25px rgba(255, 255, 255, 0.25);
+      transform: scale(0.96);
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- 全域提示訊息列 (Toast) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 視角 1：遊戲大廳 (Lobby - 選擇身分 / 輸入4位數房號 / 自訂紅藍隊名)    -->
+  <!-- ===================================================================== -->
+  <section id="view-lobby" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-2xl mx-auto w-full">
+    <div class="w-full bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-amber-500/15 text-amber-400 border border-amber-500/30 tracking-wider">
+          THE DEVIL'S PLAN • 19 ROUNDS
+        </span>
+        <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">時間拍賣 Time Auction</h1>
+        <p class="text-xs sm:text-sm text-slate-400">每人 2:00.0 時間籌碼 • 雙人同時按實觸發 • 只有得標者公開剩餘時間</p>
+      </div>
+
+      <!-- 步驟 1：選擇身分（左側玩家 / 右側上下排列主持人與協作主持人） -->
+      <div id="lobbyStepRole" class="space-y-3">
+        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider text-center">請選擇你的參與身分</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-stretch">
+          <!-- 左側：玩家 -->
+          <button onclick="selectLobbyRole('player')" class="p-6 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-slate-700 hover:border-amber-400 flex flex-col items-center justify-center text-center transition cursor-pointer group min-h-[168px]">
+            <div class="text-4xl mb-2">🎮</div>
+            <div class="text-lg font-black text-white group-hover:text-amber-400">玩家</div>
+            <div class="text-xs text-slate-400 mt-1.5">輸入房號並選擇隊伍及自訂隊名</div>
+          </button>
+
+          <!-- 右側：主持人 & 協作主持人上下排列 -->
+          <div class="flex flex-col gap-3 justify-between">
+            <button onclick="selectLobbyRole('host')" class="flex-1 p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-slate-700 hover:border-emerald-400 flex items-center justify-between px-4 transition cursor-pointer group">
+              <div class="flex items-center gap-3 text-left">
+                <span class="text-2xl">🎛️</span>
+                <div>
+                  <div class="text-base font-black text-white group-hover:text-emerald-400">主持人</div>
+                  <div class="text-[11px] text-slate-400">自動產生 4 位數房間代碼</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-slate-500 group-hover:text-emerald-400 shrink-0">開房 →</span>
+            </button>
+
+            <button onclick="selectLobbyRole('cohost')" class="flex-1 p-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-800 border-2 border-slate-700 hover:border-indigo-400 flex items-center justify-between px-4 transition cursor-pointer group">
+              <div class="flex items-center gap-3 text-left">
+                <span class="text-2xl">📺</span>
+                <div>
+                  <div class="text-base font-black text-white group-hover:text-indigo-400">協作主持人</div>
+                  <div class="text-[11px] text-slate-400">輸入房號同步場控與投影</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-slate-500 group-hover:text-indigo-400 shrink-0">加入 →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步驟 2：輸入 4 位數房間代碼 -->
+      <div id="lobbyStepJoin" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <button onclick="backToRoleStep()" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 hover:border-slate-400 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer">← 返回大廳</button>
+          <span id="joinRoleBadge" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold">加入房間</span>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-300 text-center">請輸入主持人建立的 4 位數房間代碼</label>
+          <input id="roomCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="例如：4829"
+            class="w-full py-4 px-4 rounded-2xl bg-slate-950 border-2 border-slate-700 focus:border-amber-400 outline-none text-center text-3xl font-black tracking-[0.5em] text-amber-400" />
+        </div>
+        <button onclick="confirmJoinRoom()" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base transition cursor-pointer">
+          進入房間 →
+        </button>
+      </div>
+
+      <!-- 步驟 3：玩家選擇隊伍及自訂隊名 -->
+      <div id="lobbyStepTeam" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <button onclick="backToRoleStep()" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 hover:border-slate-400 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer">← 返回大廳</button>
+          <span class="text-xs font-bold text-slate-400">房間代碼：<strong id="teamSelectRoomCode" class="text-amber-400 tracking-widest">----</strong></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- 左側紅方卡片 -->
+          <div class="p-4 rounded-2xl bg-red-950/40 border-2 border-red-500/40 space-y-3">
+            <div class="text-xs font-black text-red-400 uppercase">自訂隊伍名稱</div>
+            <input id="redTeamNameInput" type="text" maxlength="12" value="紅隊" placeholder="輸入自訂隊名"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-red-500/40 focus:border-red-400 outline-none text-sm font-bold text-white" />
+            <button onclick="enterTeamAsPlayer('red')" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-sm transition cursor-pointer">
+              確認隊名並開戰
+            </button>
+          </div>
+          <!-- 右側藍方卡片 -->
+          <div class="p-4 rounded-2xl bg-blue-950/40 border-2 border-blue-500/40 space-y-3">
+            <div class="text-xs font-black text-blue-400 uppercase">自訂隊伍名稱</div>
+            <input id="blueTeamNameInput" type="text" maxlength="12" value="藍隊" placeholder="輸入自訂隊名"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-blue-500/40 focus:border-blue-400 outline-none text-sm font-bold text-white" />
+            <button onclick="enterTeamAsPlayer('blue')" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm transition cursor-pointer">
+              確認隊名並開戰
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 視角 3：投影版面 (Projector View - 手機橫向一屏全覽 + 逐回合開標明細) -->
+  <!-- ===================================================================== -->
+  <section id="view-projector" class="hidden flex-1 flex flex-col justify-between p-2.5 sm:p-5 max-w-7xl mx-auto w-full min-h-screen">
+    <!-- 頂部導航與回合資訊（緊湊化適配手機橫屏） -->
+    <div class="flex items-center justify-between gap-2 bg-slate-900/95 border border-slate-800 rounded-xl px-3 py-2 sm:px-5 sm:py-3">
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <button id="projLobbyBtn" onclick="returnToLobby()" class="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] sm:text-xs font-bold transition cursor-pointer">
+          ← 大廳
+        </button>
+        <button onclick="switchView('host')" class="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-[11px] sm:text-xs font-bold transition cursor-pointer">
+          🎛️ 後台
+        </button>
+      </div>
+
+      <div class="text-center">
+        <div class="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-amber-400 leading-tight">TIME AUCTION • 投影大螢幕</div>
+        <div class="text-lg sm:text-2xl font-black text-white leading-tight">
+          第 <span id="projRoundNum" class="text-amber-400">1</span> <span class="text-slate-500 text-sm sm:text-lg">/ 19 回合</span>
+        </div>
+      </div>
+
+      <div class="px-2.5 py-1 sm:px-4 sm:py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-right">
+        <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase leading-tight">房號</div>
+        <div id="projRoomCode" class="text-sm sm:text-xl font-black text-amber-400 tracking-widest leading-tight">----</div>
+      </div>
+    </div>
+
+    <!-- 中央大狀態橫幅（競投中！！！ / 揭曉得標結果） -->
+    <div id="projCenterBanner" class="my-2 sm:my-3 py-2.5 px-4 sm:py-4 sm:px-6 rounded-2xl bg-slate-900/95 border-2 border-slate-800 text-center transition-all">
+      <div id="projStatusTitle" class="text-xl sm:text-3xl lg:text-4xl font-black tracking-wider text-white leading-snug">
+        等待雙方玩家按實按鈕...
+      </div>
+      <div id="projStatusSub" class="text-xs sm:text-sm lg:text-base text-slate-400 mt-0.5 sm:mt-1 font-semibold">
+        當雙方完成決定並同時按實按鈕，將立即進入競投階段
+      </div>
+    </div>
+
+    <!-- 主內容區：手機打橫 (landscape) 與平板/電腦皆為三欄同屏並排（左方隊伍 / 中間各回合得標明細 / 右方隊伍） -->
+    <div class="grid grid-cols-3 landscape:grid-cols-3 gap-2.5 sm:gap-4 flex-1 items-stretch min-h-0">
+      <!-- 左側隊伍 -->
+      <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-b from-red-950/75 via-slate-900 to-slate-950 border-2 border-red-500/50 p-3 sm:p-5 flex flex-col justify-between shadow-xl">
+        <div class="flex items-center justify-between gap-1">
+          <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-red-500/20 text-red-400 border border-red-500/40">●</span>
+          <span id="projRedHoldTag" class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-slate-800 text-slate-400">未按實</span>
+        </div>
+
+        <div class="text-center my-1 sm:my-3">
+          <h2 id="projRedName" class="text-base sm:text-2xl lg:text-3xl font-black text-white truncate mb-1">紅隊</h2>
+          <div class="text-5xl sm:text-7xl lg:text-8xl font-black text-red-400 leading-none">
+            <span id="projRedScore">0</span>
+          </div>
+          <div class="text-[11px] sm:text-xs font-bold text-slate-400 mt-1">勝利標記（分）</div>
+        </div>
+
+        <div class="bg-slate-950/90 border border-red-500/30 rounded-xl p-2 sm:p-3.5 text-center">
+          <div class="text-[10px] sm:text-xs font-bold text-slate-400">公開剩餘時間</div>
+          <div id="projRedPublicTime" class="text-xl sm:text-3xl font-black text-amber-400 tracking-wider mt-0.5">2:00.0</div>
+          <div class="text-[9px] sm:text-[10px] text-slate-500 hidden sm:block mt-0.5">僅得標時更新</div>
+        </div>
+      </div>
+
+      <!-- 中央：逐回合得標隊伍與出價時間一覽表（全 19 回合免捲動同屏網格） -->
+      <div class="rounded-2xl sm:rounded-3xl bg-slate-900/95 border border-slate-700/80 p-2 sm:p-3 flex flex-col min-h-0 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-1 mb-1.5 shrink-0">
+          <span class="text-[10px] sm:text-xs font-black text-amber-400">📋 各回合得標（先達10分勝）</span>
+          <span class="text-[9px] sm:text-[11px] text-slate-400">隊伍 / 用時</span>
+        </div>
+        <div id="projRoundHistoryList" class="flex-1 grid grid-cols-2 grid-rows-10 gap-1 content-stretch">
+        </div>
+      </div>
+
+      <!-- 右側隊伍 -->
+      <div class="rounded-2xl sm:rounded-3xl bg-gradient-to-b from-blue-950/75 via-slate-900 to-slate-950 border-2 border-blue-500/50 p-3 sm:p-5 flex flex-col justify-between shadow-xl">
+        <div class="flex items-center justify-between gap-1">
+          <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-blue-500/20 text-blue-400 border border-blue-500/40">●</span>
+          <span id="projBlueHoldTag" class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-slate-800 text-slate-400">未按實</span>
+        </div>
+
+        <div class="text-center my-1 sm:my-3">
+          <h2 id="projBlueName" class="text-base sm:text-2xl lg:text-3xl font-black text-white truncate mb-1">藍隊</h2>
+          <div class="text-5xl sm:text-7xl lg:text-8xl font-black text-blue-400 leading-none">
+            <span id="projBlueScore">0</span>
+          </div>
+          <div class="text-[11px] sm:text-xs font-bold text-slate-400 mt-1">勝利標記（分）</div>
+        </div>
+
+        <div class="bg-slate-950/90 border border-blue-500/30 rounded-xl p-2 sm:p-3.5 text-center">
+          <div class="text-[10px] sm:text-xs font-bold text-slate-400">公開剩餘時間</div>
+          <div id="projBluePublicTime" class="text-xl sm:text-3xl font-black text-amber-400 tracking-wider mt-0.5">2:00.0</div>
+          <div class="text-[9px] sm:text-[10px] text-slate-500 hidden sm:block mt-0.5">僅得標時更新</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 視角 2：玩家對戰介面 (僅顯示所選紅隊或藍隊單一視角)                    -->
+  <!-- ===================================================================== -->
+  <section id="view-player" class="hidden flex-1 flex flex-col justify-between p-4 sm:p-6 max-w-2xl mx-auto w-full">
+    <!-- 頂部資訊列 -->
+    <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+      <button onclick="returnToLobby()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition shrink-0">
+        ← 返回大廳
+      </button>
+      <div class="text-center">
+        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+          房號 <span id="playerRoomCode" class="text-amber-400">----</span>
+        </div>
+        <div class="text-base sm:text-lg font-black text-white">
+          第 <span id="playerRoundNum" class="text-amber-400">1</span> / 19 回合
+        </div>
+      </div>
+      <div id="playerTeamBadge" class="px-3 py-1.5 rounded-xl text-xs font-black bg-red-500/20 text-red-400 border border-red-500/30 shrink-0">
+        紅隊
+      </div>
+    </div>
+
+    <!-- 我方剩餘時間顯示欄（不顯示分數，分數統一於投影大螢幕觀看） -->
+    <div class="my-4">
+      <div id="playerSelfCard" class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-red-500/40 text-center">
+        <div class="text-xs font-bold text-slate-400 mb-1">
+          我方（<span id="playerSelfName" class="text-white">紅隊</span>）真實剩餘時間
+        </div>
+        <div id="playerSelfRemainingTime" class="text-4xl sm:text-5xl font-black text-amber-400 tracking-wider my-1">
+          2:00.0
+        </div>
+        <div class="text-[11px] text-slate-400">
+          目前比數及對手公開時間請留意現場投影大螢幕
+        </div>
+      </div>
+    </div>
+
+    <!-- 中央狀態提示與大圓形按住按鈕 -->
+    <div class="flex-1 flex flex-col items-center justify-center my-2 space-y-5">
+      <!-- 狀態橫幅 -->
+      <div id="playerStatusBanner" class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+        <div id="playerStatusMain" class="text-lg sm:text-xl font-black text-white">等待雙方同時按實按鈕</div>
+        <div id="playerStatusSub" class="text-xs text-slate-400 mt-1">手機請長按下方圓鈕，電腦可長按空白鍵 (Space)</div>
+      </div>
+
+      <!-- 巨型長按按鈕 -->
+      <button id="holdButton"
+        class="w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-gradient-to-b from-red-600 to-red-800 border-4 border-red-400/60 shadow-2xl flex flex-col items-center justify-center text-center p-6 transition-transform duration-100 cursor-pointer select-none">
+        <span id="holdBtnIcon" class="text-4xl sm:text-5xl mb-2">👆</span>
+        <span id="holdBtnTitle" class="text-xl sm:text-2xl font-black text-white tracking-wide">按實準備</span>
+        <span id="holdBtnSub" class="text-xs text-red-100/80 mt-1.5 font-medium">雙人同時按實即觸發倒數</span>
+      </button>
+
+      <!-- 上回合簡報（如有） -->
+      <div id="playerLastRoundBox" class="hidden w-full p-3.5 rounded-2xl bg-slate-900/90 border border-amber-500/30 text-center text-xs sm:text-sm">
+        <span id="playerLastRoundText" class="text-slate-200 font-bold"></span>
+      </div>
+    </div>
+
+    <!-- 底部防讀心模式切換（參與競投 vs 不競技） -->
+    <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold text-slate-300">本回合出價策略（開始計時前可切換）：</span>
+        <span id="playerModeLabel" class="font-black text-emerald-400">目前：參與競投</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btnModeCompete" onclick="setPlayerRoundIntent(false)"
+          class="py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-emerald-600 text-white border-2 border-emerald-400 transition cursor-pointer">
+          🔥 參與競投（正常計時）
+        </button>
+        <button id="btnModePass" onclick="setPlayerRoundIntent(true)"
+          class="py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-slate-800 text-slate-300 border-2 border-slate-700 hover:border-amber-400 transition cursor-pointer">
+          🛡️ 不競技（按實不扣時）
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 text-center">
+        提示：揀選「不競技」後仍須與對手一齊按實大按鈕先會開始回合，對手無法透過你鬆手而察覺你放棄。
+      </p>
+    </div>
+
+    <!-- 19 回合完賽結算遮罩 -->
+    <div id="playerGameOverBox" class="hidden mt-4 p-5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-slate-900 to-amber-500/20 border border-amber-400/50 text-center space-y-3">
+      <div class="text-xl font-black text-amber-400">🏆 19 回合比賽正式結束！</div>
+      <div id="playerFinalResultText" class="text-sm text-white font-bold">請留意現場投影大螢幕揭曉最終比數與冠軍！</div>
+      <button onclick="returnToLobby()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition cursor-pointer">
+        🏠 返回大廳
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 視角 4：主持人 / 協作主持人後台 (Host Control Panel)                  -->
+  <!-- ===================================================================== -->
+  <section id="view-host" class="hidden flex-1 flex flex-col p-4 sm:p-6 max-w-7xl mx-auto w-full space-y-5">
+    <!-- 最上一行：返回大廳、房號、返回上一回合、重設本回合、重新開始整場、螢幕投影 -->
+    <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <button id="hostLobbyBtn" onclick="returnToLobby()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
+          ← 返回大廳
+        </button>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-2">
+          <span class="text-[11px] text-slate-400 font-bold">房號</span>
+          <span id="hostRoomCode" class="text-base font-black text-amber-400 tracking-widest">----</span>
+        </div>
+        <span id="hostRoleTag" class="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
+          主持人後台
+        </span>
+      </div>
+
+      <!-- 場控按鈕群 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="hostPrevRound()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+          ← 返回上一回合
+        </button>
+        <button onclick="hostResetCurrentRound()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold border border-amber-500/40 transition cursor-pointer">
+          重設本回合
+        </button>
+        <button onclick="hostResetEntireGame()" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold border border-rose-500/40 transition cursor-pointer">
+          重新開始整場
+        </button>
+        <button onclick="switchView('projector')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow-md shadow-indigo-600/30 transition cursor-pointer">
+          📺 螢幕投影
+        </button>
+      </div>
+    </div>
+
+    <!-- 回合狀態與精簡版 AI 測試列 -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3">
+      <div class="flex items-center gap-3">
+        <span class="text-sm sm:text-base font-black text-white">
+          目前進度：第 <span id="hostRoundNum" class="text-amber-400">1</span> / 19 回合
+        </span>
+        <span id="hostPhaseBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
+          等待雙方按實
+        </span>
+      </div>
+
+      <!-- 精簡版 AI 模擬測試按鈕 -->
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-slate-400 hidden sm:inline">測試工具：</span>
+        <button onclick="simulateAIRound()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer">
+          ▶ AI 模擬本回合
+        </button>
+      </div>
+    </div>
+
+    <!-- 左右並排監控卡片（隊名為玩家自訂唯讀顯示） -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- 左側隊伍後台監控 -->
+      <div class="rounded-3xl bg-slate-900 border-2 border-red-500/40 p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[11px] font-black text-red-400 tracking-wider">玩家自訂隊名</span>
+            <h3 id="hostRedName" class="text-2xl font-black text-white">紅隊</h3>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400">目前得分</div>
+            <div class="text-3xl font-black text-red-400"><span id="hostRedScore">0</span> 分</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold">後台真實剩餘時間</div>
+            <div id="hostRedRealTime" class="text-2xl font-black text-emerald-400 mt-1">2:00.0</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold">投影公開剩餘時間</div>
+            <div id="hostRedPublicTime" class="text-2xl font-black text-amber-400 mt-1">2:00.0</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs bg-slate-950/70 px-3.5 py-2.5 rounded-xl border border-slate-800/80">
+          <span class="text-slate-400">按鈕狀態：<strong id="hostRedHoldStatus" class="text-slate-200">未按實</strong></span>
+          <span class="text-slate-400">策略意圖：<strong id="hostRedIntentStatus" class="text-emerald-400">參與競投</strong></span>
+        </div>
+      </div>
+
+      <!-- 右側隊伍後台監控 -->
+      <div class="rounded-3xl bg-slate-900 border-2 border-blue-500/40 p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[11px] font-black text-blue-400 tracking-wider">玩家自訂隊名</span>
+            <h3 id="hostBlueName" class="text-2xl font-black text-white">藍隊</h3>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400">目前得分</div>
+            <div class="text-3xl font-black text-blue-400"><span id="hostBlueScore">0</span> 分</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold">後台真實剩餘時間</div>
+            <div id="hostBlueRealTime" class="text-2xl font-black text-emerald-400 mt-1">2:00.0</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+            <div class="text-[11px] text-slate-400 font-bold">投影公開剩餘時間</div>
+            <div id="hostBluePublicTime" class="text-2xl font-black text-amber-400 mt-1">2:00.0</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs bg-slate-950/70 px-3.5 py-2.5 rounded-xl border border-slate-800/80">
+          <span class="text-slate-400">按鈕狀態：<strong id="hostBlueHoldStatus" class="text-slate-200">未按實</strong></span>
+          <span class="text-slate-400">策略意圖：<strong id="hostBlueIntentStatus" class="text-emerald-400">參與競投</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 19 回合完整戰績紀錄表 -->
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex-1">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black text-white">📊 19 回合完整拍賣戰績紀錄（含 AI 模擬結果）</h3>
+        <span class="text-xs text-slate-400">精確至 0.1 秒</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-3">回合</th>
+              <th class="py-2.5 px-3">得標隊伍</th>
+              <th class="py-2.5 px-3">得標出價</th>
+              <th class="py-2.5 px-3">紅隊消耗 / 剩餘</th>
+              <th class="py-2.5 px-3">藍隊消耗 / 剩餘</th>
+              <th class="py-2.5 px-3">投影公開更新</th>
+            </tr>
+          </thead>
+          <tbody id="hostHistoryTableBody" class="divide-y divide-slate-800/70 text-slate-200">
+            <tr>
+              <td colspan="6" class="py-6 text-center text-slate-500">暫無回合紀錄，等待玩家開始或點擊「AI 模擬本回合」</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- JavaScript 邏輯核心                                                   -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. 常數與狀態結構初始化
+    // =========================================================================
+    const INITIAL_TIME_SEC = 120.0; // 每人 2 分鐘 (120.0 秒)
+    const MAX_ROUNDS = 19;          // 固定 19 回合
+    const COUNTDOWN_SEC = 3.0;      // 雙人同時按實後倒數 3 秒進入競投
+    const STORAGE_KEY_PREFIX = 'time_auction_room_';
+
+    // 本機連線工作階段
+    const session = {
+      role: null,        // 'player' | 'host' | 'cohost'
+      team: null,        // 'red' | 'blue' | null
+      roomCode: '',
+      currentView: 'lobby'
+    };
+
+    // 本機按實追蹤
+    const localHold = {
+      active: false,
+      team: null
+    };
+
+    let gameState = null;
+    let broadcastChannel = null;
+    let mainLoopTimer = null;
+
+    // 格式化秒數為「分:秒.十分之一秒」，例如 120.0 -> "2:00.0"
+    function formatTime(sec) {
+      const safe = Math.max(0, Number(sec) || 0);
+      const mins = Math.floor(safe / 60);
+      const rem = (safe % 60).toFixed(1).padStart(4, '0');
+      return `${mins}:${rem}`;
+    }
+
+    // 建立新房間初始狀態
+    function createInitialGameState(roomCode, redName = '紅隊', blueName = '藍隊') {
+      return {
+        roomCode,
+        round: 1,
+        phase: 'waiting', // 'waiting' | 'countdown' | 'bidding' | 'result' | 'gameover'
+        countdownStart: null,
+        biddingStart: null,
+        red: {
+          name: redName,
+          score: 0,
+          remaining: INITIAL_TIME_SEC,
+          publicRemaining: INITIAL_TIME_SEC, // 僅紅隊得標時更新
+          holding: false,
+          holdStart: null,
+          passIntent: false,
+          lastBid: null
+        },
+        blue: {
+          name: blueName,
+          score: 0,
+          remaining: INITIAL_TIME_SEC,
+          publicRemaining: INITIAL_TIME_SEC, // 僅藍隊得標時更新
+          holding: false,
+          holdStart: null,
+          passIntent: false,
+          lastBid: null
+        },
+        roundResult: null,
+        history: [],
+        updatedAt: Date.now()
+      };
+    }
+
+    // 顯示右上角提示 Toast
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-white',
+        success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
+        error: 'bg-rose-900/95 border-rose-500 text-rose-100'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 2. 跨分頁 / 同裝置狀態同步 (BroadcastChannel + localStorage)
+    // =========================================================================
+    function initRoomSync(roomCode) {
+      session.roomCode = roomCode;
+      if (broadcastChannel) {
+        broadcastChannel.close();
+      }
+      if ('BroadcastChannel' in window) {
+        broadcastChannel = new BroadcastChannel(`ta_channel_${roomCode}`);
+        broadcastChannel.onmessage = (event) => {
+          if (event.data && event.data.type === 'SYNC_STATE') {
+            // 僅同步比賽資料狀態，絕不覆蓋本機獨立視角 (session.currentView)
+            gameState = event.data.state;
+            renderAllUI();
+          }
+        };
+      }
+
+      // 嘗試讀取現有房間紀錄，若無則建立新狀態
+      const saved = localStorage.getItem(STORAGE_KEY_PREFIX + roomCode);
+      if (saved) {
+        try {
+          gameState = JSON.parse(saved);
+        } catch (e) {
+          gameState = createInitialGameState(roomCode);
+        }
+      } else {
+        gameState = createInitialGameState(roomCode);
+        syncGameState();
+      }
+    }
+
+    function syncGameState() {
+      if (!gameState || !session.roomCode) return;
+      gameState.updatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY_PREFIX + session.roomCode, JSON.stringify(gameState));
+      } catch (e) {}
+      if (broadcastChannel) {
+        broadcastChannel.postMessage({ type: 'SYNC_STATE', state: gameState });
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (session.roomCode && e.key === STORAGE_KEY_PREFIX + session.roomCode && e.newValue) {
+        try {
+          // 主持人與協作主持人各自保有獨立操作畫面，僅即時更新比賽數據
+          gameState = JSON.parse(e.newValue);
+          renderAllUI();
+        } catch (err) {}
+      }
+    });
+
+    // =========================================================================
+    // 3. 大廳流程與視角切換
+    // =========================================================================
+    window.selectLobbyRole = function (role) {
+      session.role = role;
+      if (role === 'host') {
+        // 主持人自動產生 4 位數房間代碼並進入後台
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        gameState = createInitialGameState(code);
+        initRoomSync(code);
+        syncGameState();
+        showToast(`已建立房間 ${code}，請將房號提供給玩家`, 'success');
+        switchView('host');
+      } else {
+        // 玩家或協作主持人需輸入 4 位數房號
+        document.getElementById('lobbyStepRole').classList.add('hidden');
+        document.getElementById('lobbyStepTeam').classList.add('hidden');
+        document.getElementById('lobbyStepJoin').classList.remove('hidden');
+        document.getElementById('joinRoleBadge').textContent =
+          role === 'player' ? '玩家加入房間' : '協作主持人加入房間';
+        const input = document.getElementById('roomCodeInput');
+        input.value = '';
+        input.focus();
+      }
+    };
+
+    window.backToRoleStep = function () {
+      document.getElementById('lobbyStepJoin').classList.add('hidden');
+      document.getElementById('lobbyStepTeam').classList.add('hidden');
+      document.getElementById('lobbyStepRole').classList.remove('hidden');
+    };
+
+    window.confirmJoinRoom = function () {
+      const code = (document.getElementById('roomCodeInput').value || '').trim();
+      if (!/^\d{4}$/.test(code)) {
+        showToast('請輸入正確的 4 位數數字房間代碼', 'error');
+        return;
+      }
+      initRoomSync(code);
+      if (session.role === 'cohost') {
+        showToast(`已以協作主持人身分進入房間 ${code}`, 'success');
+        switchView('host');
+      } else {
+        // 玩家進入選擇紅／藍隊及自訂隊名步驟
+        document.getElementById('lobbyStepJoin').classList.add('hidden');
+        document.getElementById('lobbyStepTeam').classList.remove('hidden');
+        document.getElementById('teamSelectRoomCode').textContent = code;
+        document.getElementById('redTeamNameInput').value = gameState.red.name || '紅隊';
+        document.getElementById('blueTeamNameInput').value = gameState.blue.name || '藍隊';
+      }
+    };
+
+    window.enterTeamAsPlayer = function (team) {
+      if (!gameState) return;
+      session.team = team;
+      if (team === 'red') {
+        const customName = (document.getElementById('redTeamNameInput').value || '').trim();
+        if (customName) gameState.red.name = customName;
+      } else {
+        const customName = (document.getElementById('blueTeamNameInput').value || '').trim();
+        if (customName) gameState.blue.name = customName;
+      }
+      syncGameState();
+      showToast(`已加入 ${gameState[team].name}`, 'success');
+      switchView(team === 'red' ? 'player_red' : 'player_blue');
+    };
+
+    window.returnToLobby = function () {
+      if (localHold.active) {
+        endHold(localHold.team);
+      }
+      session.role = null;
+      session.team = null;
+      document.getElementById('lobbyStepJoin').classList.add('hidden');
+      document.getElementById('lobbyStepTeam').classList.add('hidden');
+      document.getElementById('lobbyStepRole').classList.remove('hidden');
+      switchView('lobby');
+    };
+
+    window.switchView = function (viewName) {
+      session.currentView = viewName;
+      const views = {
+        lobby: document.getElementById('view-lobby'),
+        player_red: document.getElementById('view-player'),
+        player_blue: document.getElementById('view-player'),
+        projector: document.getElementById('view-projector'),
+        host: document.getElementById('view-host')
+      };
+
+      Object.values(views).forEach(el => {
+        if (el) el.classList.add('hidden');
+      });
+
+      const target = views[viewName] || views.lobby;
+      if (target) target.classList.remove('hidden');
+
+      // 確保主持人及協作主持人皆看得到返回大廳按鈕
+      const projLobbyBtn = document.getElementById('projLobbyBtn');
+      const hostLobbyBtn = document.getElementById('hostLobbyBtn');
+      if (projLobbyBtn) projLobbyBtn.classList.remove('hidden');
+      if (hostLobbyBtn) hostLobbyBtn.classList.remove('hidden');
+
+      renderAllUI();
+    };
+
+    // =========================================================================
+    // 4. 玩家操作：不競技切換 & 雙人同步按實機制
+    // =========================================================================
+    window.setPlayerRoundIntent = function (isPass) {
+      if (!gameState || !session.team) return;
+      if (gameState.phase === 'bidding') {
+        showToast('競投計時已開始，無法更改本回合策略！', 'error');
+        return;
+      }
+      gameState[session.team].passIntent = isPass;
+      syncGameState();
+      renderAllUI();
+    };
+
+    function startHold(team) {
+      if (!gameState || !team) return;
+      if (gameState.phase === 'gameover') return;
+
+      // 若上一回合剛顯示完結果，玩家再次按實即自動進入下一回合準備
+      if (gameState.phase === 'result') {
+        if (gameState.round >= MAX_ROUNDS || gameState.red.score >= 10 || gameState.blue.score >= 10) {
+          gameState.phase = 'gameover';
+          syncGameState();
+          renderAllUI();
+          return;
+        }
+        gameState.round += 1;
+        gameState.phase = 'waiting';
+        gameState.countdownStart = null;
+        gameState.biddingStart = null;
+        gameState.red.holding = false;
+        gameState.blue.holding = false;
+        gameState.red.lastBid = null;
+        gameState.blue.lastBid = null;
+        gameState.roundResult = null;
+      }
+
+      if (gameState.phase === 'bidding') return; // 已開始計時後不可中途重新按實
+
+      localHold.active = true;
+      localHold.team = team;
+      gameState[team].holding = true;
+      gameState[team].holdStart = Date.now();
+
+      // 檢查是否雙人皆已按實 -> 觸發 3 秒倒數
+      if (gameState.red.holding && gameState.blue.holding && gameState.phase === 'waiting') {
+        gameState.phase = 'countdown';
+        gameState.countdownStart = Date.now();
+      }
+
+      syncGameState();
+      renderAllUI();
+    }
+
+    function endHold(team) {
+      if (!gameState || !team) return;
+      localHold.active = false;
+      localHold.team = null;
+
+      const playerObj = gameState[team];
+      if (!playerObj.holding) return;
+      playerObj.holding = false;
+
+      const now = Date.now();
+
+      // 情況 A：倒數期間就鬆手 -> 取消倒數，退回等待雙方按實狀態（不扣時）
+      if (gameState.phase === 'countdown') {
+        gameState.phase = 'waiting';
+        gameState.countdownStart = null;
+        syncGameState();
+        renderAllUI();
+        return;
+      }
+
+      // 情況 B：正式競投中鬆手 -> 記錄該隊出價秒數
+      if (gameState.phase === 'bidding') {
+        if (playerObj.passIntent) {
+          // 選擇「不競技」：不扣時間、出價視為 0
+          playerObj.lastBid = 0;
+        } else {
+          const elapsed = Math.max(0.1, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
+          const capped = Math.min(playerObj.remaining, elapsed);
+          playerObj.lastBid = Number(capped.toFixed(1));
+        }
+
+        // 當紅藍雙方都已放手（或有一方時間耗盡自動彈起），結算本回合
+        if (!gameState.red.holding && !gameState.blue.holding) {
+          settleRound();
+        } else {
+          syncGameState();
+          renderAllUI();
+        }
+        return;
+      }
+
+      syncGameState();
+      renderAllUI();
+    }
+
+    // 綁定按鈕與空白鍵事件
+    function bindHoldControls() {
+      const btn = document.getElementById('holdButton');
+      if (!btn) return;
+
+      const onPress = (e) => {
+        e.preventDefault();
+        if (session.team && !localHold.active) {
+          startHold(session.team);
+        }
+      };
+
+      btn.addEventListener('mousedown', onPress);
+      btn.addEventListener('touchstart', onPress, { passive: false });
+      window.addEventListener('mouseup', () => {
+        if (localHold.active) endHold(localHold.team);
+      });
+      window.addEventListener('touchend', () => {
+        if (localHold.active) endHold(localHold.team);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && session.team && !e.repeat) {
+          e.preventDefault();
+          if (!localHold.active) startHold(session.team);
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && session.team) {
+          e.preventDefault();
+          if (localHold.active) endHold(localHold.team);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. 回合結算與「得標才更新公開剩餘時間」核心規則
+    // =========================================================================
+    function settleRound() {
+      if (!gameState) return;
+
+      const redSpent = gameState.red.passIntent ? 0 : (gameState.red.lastBid || 0);
+      const blueSpent = gameState.blue.passIntent ? 0 : (gameState.blue.lastBid || 0);
+
+      // 全付拍賣：雙方皆扣除各自實際投入的時間
+      gameState.red.remaining = Math.max(0, Number((gameState.red.remaining - redSpent).toFixed(1)));
+      gameState.blue.remaining = Math.max(0, Number((gameState.blue.remaining - blueSpent).toFixed(1)));
+
+      let winner = 'draw'; // 'red' | 'blue' | 'draw'
+      let winningBid = 0;
+
+      // 若雙方皆不競技或出價相同（含同秒放手）-> 流標
+      if (redSpent === 0 && blueSpent === 0) {
+        winner = 'draw';
+        winningBid = 0;
+      } else if (redSpent > blueSpent) {
+        winner = 'red';
+        winningBid = redSpent;
+        gameState.red.score += 1;
+        // 關鍵規則：只有投中得標嗰一隊先會更新公開剩餘時間
+        gameState.red.publicRemaining = gameState.red.remaining;
+      } else if (blueSpent > redSpent) {
+        winner = 'blue';
+        winningBid = blueSpent;
+        gameState.blue.score += 1;
+        // 關鍵規則：只有投中得標嗰一隊先會更新公開剩餘時間
+        gameState.blue.publicRemaining = gameState.blue.remaining;
+      } else {
+        // 同秒流標：雙方皆不更新 publicRemaining
+        winner = 'draw';
+        winningBid = redSpent;
+      }
+
+      const record = {
+        round: gameState.round,
+        winner,
+        winningBid,
+        redSpent,
+        blueSpent,
+        redRemaining: gameState.red.remaining,
+        blueRemaining: gameState.blue.remaining,
+        redPublic: gameState.red.publicRemaining,
+        bluePublic: gameState.blue.publicRemaining
+      };
+
+      gameState.roundResult = record;
+      gameState.history.push(record);
+      gameState.countdownStart = null;
+      gameState.biddingStart = null;
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+
+      if (gameState.red.score >= 10 || gameState.blue.score >= 10 || gameState.round >= MAX_ROUNDS) {
+        gameState.phase = 'gameover';
+      } else {
+        gameState.phase = 'result';
+      }
+
+      syncGameState();
+      renderAllUI();
+    }
+
+    // =========================================================================
+    // 6. AI 模擬測試單回合 (同步更新投影版面與主持人後台)
+    // =========================================================================
+    window.simulateAIRound = function () {
+      if (!gameState) return;
+      if (gameState.phase === 'gameover') {
+        showToast('已完成全部 19 回合，請按「重新開始整場」再測試', 'info');
+        return;
+      }
+
+      // 若上一回合處於 result 狀態，推進至下一回合
+      if (gameState.phase === 'result') {
+        gameState.round += 1;
+      }
+
+      // 模擬雙方策略與出價時間
+      const redPass = gameState.red.remaining <= 0 || Math.random() < 0.2;
+      const bluePass = gameState.blue.remaining <= 0 || Math.random() < 0.2;
+
+      const calcAIBid = (rem, isPass) => {
+        if (isPass || rem <= 0) return 0;
+        const leftRounds = Math.max(1, MAX_ROUNDS - gameState.round + 1);
+        const avgBudget = rem / leftRounds;
+        const raw = Math.max(0.5, avgBudget * (0.4 + Math.random() * 1.4));
+        return Number(Math.min(rem, raw).toFixed(1));
+      };
+
+      gameState.red.passIntent = redPass;
+      gameState.blue.passIntent = bluePass;
+      gameState.red.lastBid = calcAIBid(gameState.red.remaining, redPass);
+      gameState.blue.lastBid = calcAIBid(gameState.blue.remaining, bluePass);
+
+      settleRound();
+
+      const r = gameState.roundResult;
+      const winText = r.winner === 'red'
+        ? `${gameState.red.name} 得標（${formatTime(r.winningBid)}）`
+        : r.winner === 'blue'
+          ? `${gameState.blue.name} 得標（${formatTime(r.winningBid)}）`
+          : '本回合流標（無人得分）';
+      showToast(`AI 模擬第 ${r.round} 回合完成：${winText}`, 'success');
+    };
+
+    // =========================================================================
+    // 7. 主持人場控功能 (重設本回合、重新開始整場、返回上一回合)
+    // =========================================================================
+    window.hostResetCurrentRound = function () {
+      if (!gameState) return;
+      if (localHold.active) endHold(localHold.team);
+      gameState.phase = 'waiting';
+      gameState.countdownStart = null;
+      gameState.biddingStart = null;
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+      gameState.red.holdStart = null;
+      gameState.blue.holdStart = null;
+      gameState.red.lastBid = null;
+      gameState.blue.lastBid = null;
+      gameState.roundResult = null;
+      syncGameState();
+      renderAllUI();
+      showToast('已重設本回合狀態', 'info');
+    };
+
+    window.hostResetEntireGame = function () {
+      if (!gameState) return;
+      if (localHold.active) endHold(localHold.team);
+      const redName = gameState.red.name;
+      const blueName = gameState.blue.name;
+      gameState = createInitialGameState(gameState.roomCode, redName, blueName);
+      syncGameState();
+      renderAllUI();
+      showToast('已重新開始整場 19 回合比賽', 'success');
+    };
+
+    window.hostPrevRound = function () {
+      if (!gameState) return;
+      if (gameState.history.length === 0) {
+        showToast('目前已是第 1 回合，無法再返回上一回合', 'error');
+        return;
+      }
+      if (localHold.active) endHold(localHold.team);
+      const lastRecord = gameState.history.pop();
+
+      if (lastRecord.winner === 'red') {
+        gameState.red.score = Math.max(0, gameState.red.score - 1);
+      } else if (lastRecord.winner === 'blue') {
+        gameState.blue.score = Math.max(0, gameState.blue.score - 1);
+      }
+      gameState.red.remaining = Number((gameState.red.remaining + (lastRecord.redSpent || 0)).toFixed(1));
+      gameState.blue.remaining = Number((gameState.blue.remaining + (lastRecord.blueSpent || 0)).toFixed(1));
+
+      // 重新推算雙方最近一次得標時的公開剩餘時間
+      let redPub = INITIAL_TIME_SEC;
+      let bluePub = INITIAL_TIME_SEC;
+      let tempRed = INITIAL_TIME_SEC;
+      let tempBlue = INITIAL_TIME_SEC;
+      gameState.history.forEach(h => {
+        tempRed = Math.max(0, Number((tempRed - (h.redSpent || 0)).toFixed(1)));
+        tempBlue = Math.max(0, Number((tempBlue - (h.blueSpent || 0)).toFixed(1)));
+        if (h.winner === 'red') redPub = tempRed;
+        if (h.winner === 'blue') bluePub = tempBlue;
+      });
+      gameState.red.publicRemaining = redPub;
+      gameState.blue.publicRemaining = bluePub;
+
+      gameState.round = lastRecord.round;
+      gameState.phase = 'waiting';
+      gameState.countdownStart = null;
+      gameState.biddingStart = null;
+      gameState.red.holding = false;
+      gameState.blue.holding = false;
+      gameState.red.holdStart = null;
+      gameState.blue.holdStart = null;
+      gameState.red.lastBid = null;
+      gameState.blue.lastBid = null;
+      gameState.roundResult = gameState.history.length > 0
+        ? gameState.history[gameState.history.length - 1]
+        : null;
+
+      syncGameState();
+      renderAllUI();
+      showToast(`已返回第 ${gameState.round} 回合並還原時間與分數`, 'info');
+    };
+
+    // =========================================================================
+    // 8. 高頻計時迴圈 (處理 3 秒倒數轉競投、時間耗盡自動彈起)
+    // =========================================================================
+    function startLocalLoop() {
+      if (mainLoopTimer) clearInterval(mainLoopTimer);
+      mainLoopTimer = setInterval(() => {
+        if (!gameState) return;
+        const now = Date.now();
+        let stateChanged = false;
+
+        // 1. 倒數 3 秒結束 -> 正式進入「競投中！！！」
+        if (gameState.phase === 'countdown' && gameState.countdownStart) {
+          const elapsed = (now - gameState.countdownStart) / 1000;
+          if (elapsed >= COUNTDOWN_SEC) {
+            gameState.phase = 'bidding';
+            gameState.biddingStart = now;
+            stateChanged = true;
+          }
+        }
+
+        // 2. 競投中檢查是否有人時間耗盡（自動彈起按鈕）
+        if (gameState.phase === 'bidding' && gameState.biddingStart) {
+          const bidElapsed = (now - gameState.biddingStart) / 1000;
+
+          if (gameState.red.holding && !gameState.red.passIntent && bidElapsed >= gameState.red.remaining) {
+            gameState.red.holding = false;
+            gameState.red.lastBid = gameState.red.remaining;
+            if (localHold.team === 'red') localHold.active = false;
+            stateChanged = true;
+          }
+          if (gameState.blue.holding && !gameState.blue.passIntent && bidElapsed >= gameState.blue.remaining) {
+            gameState.blue.holding = false;
+            gameState.blue.lastBid = gameState.blue.remaining;
+            if (localHold.team === 'blue') localHold.active = false;
+            stateChanged = true;
+          }
+
+          if (!gameState.red.holding && !gameState.blue.holding) {
+            settleRound();
+            return;
+          }
+        }
+
+        if (stateChanged) {
+          syncGameState();
+        }
+        if (gameState.phase === 'countdown' || gameState.phase === 'bidding') {
+          renderAllUI();
+        }
+      }, 80);
+    }
+
+    // =========================================================================
+    // 9. 全介面即時渲染 (玩家端 / 投影大螢幕 / 主持人後台)
+    // =========================================================================
+    function renderAllUI() {
+      if (!gameState) return;
+      const now = Date.now();
+
+      // --- A. 渲染玩家端 ---
+      if (session.team) {
+        const myTeam = session.team;
+        const oppTeam = myTeam === 'red' ? 'blue' : 'red';
+        const me = gameState[myTeam];
+        const opp = gameState[oppTeam];
+
+        document.getElementById('playerRoomCode').textContent = gameState.roomCode;
+        document.getElementById('playerRoundNum').textContent = gameState.round;
+        document.getElementById('playerSelfName').textContent = me.name;
+
+        // 計算並顯示玩家自己的真實剩餘時間（競投按實期間即時扣減顯示）
+        let displaySelfRemaining = me.remaining;
+        if (gameState.phase === 'bidding' && gameState.biddingStart && me.holding && !me.passIntent) {
+          const liveElapsed = Math.max(0, (now - gameState.biddingStart) / 1000);
+          displaySelfRemaining = Math.max(0, me.remaining - liveElapsed);
+        }
+        document.getElementById('playerSelfRemainingTime').textContent = formatTime(displaySelfRemaining);
+
+        const badge = document.getElementById('playerTeamBadge');
+        const selfCard = document.getElementById('playerSelfCard');
+        const holdBtn = document.getElementById('holdButton');
+
+        if (myTeam === 'red') {
+          badge.textContent = me.name;
+          badge.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-red-500/20 text-red-400 border border-red-500/30 shrink-0';
+          selfCard.className = 'p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-red-500/40 text-center';
+          holdBtn.className = `w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-gradient-to-b from-red-600 to-red-800 border-4 border-red-400/60 shadow-2xl flex flex-col items-center justify-center text-center p-6 transition-transform duration-100 cursor-pointer select-none ${me.holding ? 'hold-glow-red' : ''}`;
+        } else {
+          badge.textContent = me.name;
+          badge.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-blue-500/20 text-blue-400 border border-blue-500/30 shrink-0';
+          selfCard.className = 'p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-blue-500/40 text-center';
+          holdBtn.className = `w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-gradient-to-b from-blue-600 to-blue-800 border-4 border-blue-400/60 shadow-2xl flex flex-col items-center justify-center text-center p-6 transition-transform duration-100 cursor-pointer select-none ${me.holding ? 'hold-glow-blue' : ''}`;
+        }
+
+        // 不競技 / 參與競投按鈕樣式
+        const modeLabel = document.getElementById('playerModeLabel');
+        const btnCompete = document.getElementById('btnModeCompete');
+        const btnPass = document.getElementById('btnModePass');
+        if (me.passIntent) {
+          modeLabel.textContent = '目前：不競技（按實不扣時）';
+          modeLabel.className = 'font-black text-amber-400';
+          btnPass.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-amber-500 text-slate-950 border-2 border-amber-300 transition cursor-pointer';
+          btnCompete.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-slate-800 text-slate-300 border-2 border-slate-700 transition cursor-pointer';
+        } else {
+          modeLabel.textContent = '目前：參與競投';
+          modeLabel.className = 'font-black text-emerald-400';
+          btnCompete.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-emerald-600 text-white border-2 border-emerald-400 transition cursor-pointer';
+          btnPass.className = 'py-3 px-3 rounded-xl font-black text-xs sm:text-sm bg-slate-800 text-slate-300 border-2 border-slate-700 transition cursor-pointer';
+        }
+
+        // 狀態橫幅與按鈕文字
+        const statusMain = document.getElementById('playerStatusMain');
+        const statusSub = document.getElementById('playerStatusSub');
+        const btnTitle = document.getElementById('holdBtnTitle');
+        const btnSub = document.getElementById('holdBtnSub');
+
+        if (gameState.phase === 'waiting') {
+          statusMain.textContent = me.holding ? '已按實！等待對手按實觸發...' : '等待雙方同時按實按鈕';
+          statusMain.className = 'text-lg sm:text-xl font-black text-white';
+          statusSub.textContent = opp.holding ? '⚡ 對手已按實準備！' : '雙人同時按實即開始 3 秒倒數';
+          btnTitle.textContent = me.holding ? '按實中...' : '按實準備';
+          btnSub.textContent = me.passIntent ? '（已設為不競技，不會扣時）' : '按住不放直到你想出價的秒數';
+        } else if (gameState.phase === 'countdown') {
+          const left = Math.max(0.1, COUNTDOWN_SEC - (now - gameState.countdownStart) / 1000).toFixed(1);
+          statusMain.textContent = `倒數 ${left} 秒... 切勿鬆手！`;
+          statusMain.className = 'text-xl sm:text-2xl font-black text-amber-400';
+          statusSub.textContent = '倒數結束立即開始計算競投時間';
+          btnTitle.textContent = `倒數 ${left}s`;
+          btnSub.textContent = '繼續按實！';
+        } else if (gameState.phase === 'bidding') {
+          statusMain.textContent = '🔥 競投中！！！';
+          statusMain.className = 'text-2xl sm:text-3xl font-black text-amber-400 animate-pulse';
+          statusSub.textContent = '你睇唔到對手放手未，全憑直覺決定何時鬆手！';
+          btnTitle.textContent = me.holding ? '競投中！！！' : '已放手等待開標';
+          btnSub.textContent = me.holding ? '鬆手即鎖定本回合出價' : '等待對手放手結算...';
+        } else if (gameState.phase === 'result' && gameState.roundResult) {
+          const r = gameState.roundResult;
+          const winStr = r.winner === 'red'
+            ? `🏆 ${gameState.red.name} 得標（${formatTime(r.winningBid)}）`
+            : r.winner === 'blue'
+              ? `🏆 ${gameState.blue.name} 得標（${formatTime(r.winningBid)}）`
+              : '⚖️ 本回合流標（無人得分）';
+          statusMain.textContent = winStr;
+          statusMain.className = 'text-lg sm:text-xl font-black text-emerald-400';
+          statusSub.textContent = '雙方再次按實大按鈕即進入下一回合';
+          btnTitle.textContent = '按實進入下回合';
+          btnSub.textContent = `準備第 ${gameState.round + 1} / 19 回合`;
+        } else if (gameState.phase === 'gameover') {
+          statusMain.textContent = '🏁 19 回合全部結束！';
+          statusSub.textContent = '請查看下方最終勝負結果';
+          btnTitle.textContent = '比賽結束';
+          btnSub.textContent = '感謝參與';
+        }
+
+        // 上回合簡報
+        const lastBox = document.getElementById('playerLastRoundBox');
+        if (gameState.roundResult) {
+          lastBox.classList.remove('hidden');
+          const r = gameState.roundResult;
+          const wName = r.winner === 'red' ? gameState.red.name : r.winner === 'blue' ? gameState.blue.name : '流標';
+          document.getElementById('playerLastRoundText').textContent =
+            r.winner === 'draw'
+              ? `第 ${r.round} 回合結果：流標（無人得分）`
+              : `第 ${r.round} 回合結果：${wName} 以 ${formatTime(r.winningBid)} 得標！`;
+        } else {
+          lastBox.classList.add('hidden');
+        }
+
+        // 完賽結算區（玩家端不顯示分數，提示觀看投影大螢幕）
+        const overBox = document.getElementById('playerGameOverBox');
+        if (gameState.phase === 'gameover') {
+          overBox.classList.remove('hidden');
+          document.getElementById('playerFinalResultText').textContent =
+            `你的最終剩餘時間：${formatTime(me.remaining)} — 請留意現場投影大螢幕揭曉比數與總冠軍！`;
+        } else {
+          overBox.classList.add('hidden');
+        }
+      }
+
+      // --- B. 渲染投影版面 (Projector View) ---
+      document.getElementById('projRoomCode').textContent = gameState.roomCode;
+      document.getElementById('projRoundNum').textContent = gameState.round;
+      document.getElementById('projRedName').textContent = gameState.red.name;
+      document.getElementById('projBlueName').textContent = gameState.blue.name;
+      document.getElementById('projRedScore').textContent = gameState.red.score;
+      document.getElementById('projBlueScore').textContent = gameState.blue.score;
+      document.getElementById('projRedPublicTime').textContent = formatTime(gameState.red.publicRemaining);
+      document.getElementById('projBluePublicTime').textContent = formatTime(gameState.blue.publicRemaining);
+
+      const projRedHold = document.getElementById('projRedHoldTag');
+      const projBlueHold = document.getElementById('projBlueHoldTag');
+      projRedHold.textContent = gameState.red.holding ? '● 已按實' : '未按實';
+      projRedHold.className = gameState.red.holding
+        ? 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-red-500 text-white'
+        : 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-slate-800 text-slate-400';
+
+      projBlueHold.textContent = gameState.blue.holding ? '● 已按實' : '未按實';
+      projBlueHold.className = gameState.blue.holding
+        ? 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-blue-500 text-white'
+        : 'px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-slate-800 text-slate-400';
+
+      const projBanner = document.getElementById('projCenterBanner');
+      const projTitle = document.getElementById('projStatusTitle');
+      const projSub = document.getElementById('projStatusSub');
+
+      projBanner.classList.remove('animate-bidding', 'border-amber-400', 'bg-amber-950/30');
+      if (gameState.phase === 'waiting') {
+        projTitle.textContent = '等待雙方玩家按實按鈕...';
+        projTitle.className = 'text-xl sm:text-3xl lg:text-4xl font-black tracking-wider text-white leading-snug';
+        projSub.textContent = '當雙方完成決定並同時按實按鈕，將立即進入競投階段';
+      } else if (gameState.phase === 'countdown') {
+        const left = Math.max(0.1, COUNTDOWN_SEC - (now - gameState.countdownStart) / 1000).toFixed(1);
+        projTitle.textContent = `準備開始：${left} 秒`;
+        projTitle.className = 'text-2xl sm:text-4xl lg:text-5xl font-black tracking-wider text-amber-400 leading-snug';
+        projSub.textContent = '倒數結束立即進入競投！';
+      } else if (gameState.phase === 'bidding') {
+        projBanner.classList.add('animate-bidding', 'border-amber-400', 'bg-amber-950/30');
+        projTitle.textContent = '🔥 競投中！！！';
+        projTitle.className = 'text-2xl sm:text-4xl lg:text-5xl font-black tracking-widest text-amber-400 leading-snug';
+        projSub.textContent = '雙方已鎖定並按實中，等待最終放手時刻！';
+      } else if (gameState.phase === 'result' && gameState.roundResult) {
+        const r = gameState.roundResult;
+        if (r.winner === 'red') {
+          projTitle.textContent = `🏆 ${gameState.red.name} 得標！（${formatTime(r.winningBid)}）`;
+          projTitle.className = 'text-xl sm:text-3xl lg:text-4xl font-black text-red-400 leading-snug';
+          projSub.textContent = `${gameState.red.name} 公開剩餘時間更新為 ${formatTime(gameState.red.publicRemaining)}；${gameState.blue.name} 維持上回紀錄`;
+        } else if (r.winner === 'blue') {
+          projTitle.textContent = `🏆 ${gameState.blue.name} 得標！（${formatTime(r.winningBid)}）`;
+          projTitle.className = 'text-xl sm:text-3xl lg:text-4xl font-black text-blue-400 leading-snug';
+          projSub.textContent = `${gameState.blue.name} 公開剩餘時間更新為 ${formatTime(gameState.blue.publicRemaining)}；${gameState.red.name} 維持上回紀錄`;
+        } else {
+          projTitle.textContent = '⚖️ 本回合流標（無人得分）';
+          projTitle.className = 'text-xl sm:text-3xl lg:text-4xl font-black text-slate-300 leading-snug';
+          projSub.textContent = '雙方公開剩餘時間皆維持上一次得標紀錄';
+        }
+      } else if (gameState.phase === 'gameover') {
+        const finalWinner =
+          gameState.red.score >= 10 ? `${gameState.red.name} 率先奪得 10 分勝出！`
+            : gameState.blue.score >= 10 ? `${gameState.blue.name} 率先奪得 10 分勝出！`
+              : gameState.red.score > gameState.blue.score ? `${gameState.red.name} 奪得總冠軍！`
+                : gameState.blue.score > gameState.red.score ? `${gameState.blue.name} 奪得總冠軍！`
+                  : gameState.red.remaining > gameState.blue.remaining ? `同分！${gameState.red.name} 剩餘時間較多奪冠！`
+                    : gameState.blue.remaining > gameState.red.remaining ? `同分！${gameState.blue.name} 剩餘時間較多奪冠！`
+                      : '雙方最終平手！';
+        const reasonPrefix = (gameState.red.score >= 10 || gameState.blue.score >= 10)
+          ? '🏆 10分制勝達成'
+          : '🏁 19 回合完賽';
+        projTitle.textContent = `${reasonPrefix} — ${finalWinner}`;
+        projTitle.className = 'text-xl sm:text-3xl lg:text-4xl font-black text-amber-400 leading-snug';
+        projSub.textContent = `最終比數：${gameState.red.name} ${gameState.red.score} 分 vs ${gameState.blue.name} ${gameState.blue.score} 分`;
+      }
+
+      // 渲染投影畫面中央「全 19 回合得標隊伍與出價時間」固定網格（無需上下捲動即可一次看清 R1-R19）
+      const projListEl = document.getElementById('projRoundHistoryList');
+      if (projListEl) {
+        const historyMap = new Map(gameState.history.map(h => [h.round, h]));
+        let gridHtml = '';
+        for (let r = 1; r <= MAX_ROUNDS; r++) {
+          const h = historyMap.get(r);
+          if (!h) {
+            gridHtml += `
+              <div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md bg-slate-950/60 border border-slate-800/50 text-[9px] sm:text-[11px] leading-none">
+                <span class="font-bold text-slate-600 shrink-0">R${r}</span>
+                <span class="text-slate-600 truncate">-</span>
+                <span class="text-slate-700 shrink-0">--</span>
+              </div>
+            `;
+          } else if (h.winner === 'red') {
+            gridHtml += `
+              <div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md bg-red-950/75 border border-red-500/40 text-[9px] sm:text-[11px] leading-none">
+                <span class="font-black text-slate-300 shrink-0">R${h.round}</span>
+                <span class="font-black text-red-400 truncate">${gameState.red.name}</span>
+                <span class="font-black text-amber-300 shrink-0">${formatTime(h.winningBid)}</span>
+              </div>
+            `;
+          } else if (h.winner === 'blue') {
+            gridHtml += `
+              <div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md bg-blue-950/75 border border-blue-500/40 text-[9px] sm:text-[11px] leading-none">
+                <span class="font-black text-slate-300 shrink-0">R${h.round}</span>
+                <span class="font-black text-blue-400 truncate">${gameState.blue.name}</span>
+                <span class="font-black text-amber-300 shrink-0">${formatTime(h.winningBid)}</span>
+              </div>
+            `;
+          } else {
+            gridHtml += `
+              <div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/60 text-[9px] sm:text-[11px] leading-none">
+                <span class="font-black text-slate-400 shrink-0">R${h.round}</span>
+                <span class="font-bold text-slate-400 truncate">流標</span>
+                <span class="font-bold text-slate-500 shrink-0">-</span>
+              </div>
+            `;
+          }
+        }
+        projListEl.innerHTML = gridHtml;
+      }
+
+      // --- C. 渲染主持人後台 (Host View) ---
+      document.getElementById('hostRoomCode').textContent = gameState.roomCode;
+      document.getElementById('hostRoleTag').textContent =
+        session.role === 'cohost' ? '協作主持人後台' : '主持人後台';
+      document.getElementById('hostRoundNum').textContent = gameState.round;
+
+      const phaseMap = {
+        waiting: '等待雙方按實',
+        countdown: '3 秒倒數中',
+        bidding: '🔥 競投計時中',
+        result: '已開標（等待下回合）',
+        gameover: '19 回合已完賽'
+      };
+      document.getElementById('hostPhaseBadge').textContent = phaseMap[gameState.phase] || gameState.phase;
+
+      document.getElementById('hostRedName').textContent = gameState.red.name;
+      document.getElementById('hostBlueName').textContent = gameState.blue.name;
+      document.getElementById('hostRedScore').textContent = gameState.red.score;
+      document.getElementById('hostBlueScore').textContent = gameState.blue.score;
+      document.getElementById('hostRedRealTime').textContent = formatTime(gameState.red.remaining);
+      document.getElementById('hostBlueRealTime').textContent = formatTime(gameState.blue.remaining);
+      document.getElementById('hostRedPublicTime').textContent = formatTime(gameState.red.publicRemaining);
+      document.getElementById('hostBluePublicTime').textContent = formatTime(gameState.blue.publicRemaining);
+
+      document.getElementById('hostRedHoldStatus').textContent = gameState.red.holding ? '按實中' : '未按實';
+      document.getElementById('hostBlueHoldStatus').textContent = gameState.blue.holding ? '按實中' : '未按實';
+      document.getElementById('hostRedIntentStatus').textContent = gameState.red.passIntent ? '🛡️ 不競技' : '🔥 參與競投';
+      document.getElementById('hostBlueIntentStatus').textContent = gameState.blue.passIntent ? '🛡️ 不競技' : '🔥 參與競投';
+
+      // 更新戰績表
+      const tbody = document.getElementById('hostHistoryTableBody');
+      if (gameState.history.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">暫無回合紀錄，等待玩家開始或點擊「AI 模擬本回合」</td></tr>`;
+      } else {
+        tbody.innerHTML = [...gameState.history].reverse().map(h => {
+          const winBadge = h.winner === 'red'
+            ? `<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 font-bold">${gameState.red.name}</span>`
+            : h.winner === 'blue'
+              ? `<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold">${gameState.blue.name}</span>`
+              : `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">流標</span>`;
+          const pubUpdate = h.winner === 'red'
+            ? `${gameState.red.name} 更新為 ${formatTime(h.redPublic)}`
+            : h.winner === 'blue'
+              ? `${gameState.blue.name} 更新為 ${formatTime(h.bluePublic)}`
+              : '雙方皆不更新';
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 font-black text-amber-400">#${h.round}</td>
+              <td class="py-2.5 px-3">${winBadge}</td>
+              <td class="py-2.5 px-3 font-bold">${h.winner === 'draw' ? '-' : formatTime(h.winningBid)}</td>
+              <td class="py-2.5 px-3 text-slate-300">-${formatTime(h.redSpent)} / <span class="text-white font-bold">${formatTime(h.redRemaining)}</span></td>
+              <td class="py-2.5 px-3 text-slate-300">-${formatTime(h.blueSpent)} / <span class="text-white font-bold">${formatTime(h.blueRemaining)}</span></td>
+              <td class="py-2.5 px-3 text-xs text-amber-300">${pubUpdate}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // 啟動初始化
+    window.onload = function () {
+      bindHoldControls();
+      startLocalLoop();
+      switchView('lobby');
+    };
+  </script>
+</body>
+</html>
