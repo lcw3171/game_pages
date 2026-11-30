@@ -368,6 +368,16 @@
     <!-- 中央狀態提示 -->
     <div id="player-status-banner" class="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 text-center text-sm sm:text-base font-bold text-amber-300">
       請雙方同時按實下方按鈕開始本回合
+    </div>
+
+    <!-- 參加者大面積按實競投按鈕 -->
+    <button id="holdButton" type="button"
+      class="hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-gradient-to-b from-red-600 to-red-800 border-2 border-red-400/60 text-white shadow-2xl flex flex-col items-center justify-center gap-2">
+      <span id="hold-btn-main-text" class="text-2xl sm:text-3xl font-black tracking-wider">按實開始競投</span>
+      <span id="hold-btn-sub-text" class="text-xs sm:text-sm text-white/80 font-semibold">雙方同時按下後開始同步計時</span>
+    </button>
+  </main>
+
   <!-- ================= VIEW 2: 投影大螢幕（自適應手機打橫全螢幕免捲動） ================= -->
   <main id="view-projector" class="hidden flex-1 w-full max-w-[1600px] mx-auto p-2 sm:p-3 flex flex-col justify-between gap-2 min-h-[calc(100dvh-56px)] max-h-[calc(100dvh-56px)] overflow-hidden">
     <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
