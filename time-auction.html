@@ -1555,9 +1555,15 @@
       if (!gameState || !team) return;
 
       const now = remoteReleasedAt || Date.now();
+      const playerObj = gameState[team];
+      if (!playerObj) return;
+      const isPassDeclared = Boolean(playerObj.passIntent);
+
       let localElapsedSec = null;
       if (session.team === team) {
-        if (localHold.active) {
+        if (isPassDeclared) {
+          localElapsedSec = 0;
+        } else if (localHold.active) {
           if (gameState.phase === 'bidding' && gameState.biddingStart) {
             localElapsedSec = Math.max(0.1, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
           } else if (localHold.startedAt > 0) {
@@ -1570,8 +1576,6 @@
         localHold.lastReleaseAt = now;
       }
 
-      const playerObj = gameState[team];
-      if (!playerObj) return;
       const wasHolding = Boolean(playerObj.holding);
       playerObj.holding = false;
 
@@ -1593,7 +1597,7 @@
         }
         if ((wasHolding || playerObj.lastBid === null) && !playerObj.lockedOut) {
           let bidVal = 0;
-          if (playerObj.passIntent) {
+          if (isPassDeclared) {
             bidVal = 0;
           } else if (typeof remoteClientBid === 'number' && remoteClientBid >= 0) {
             bidVal = Math.min(playerObj.remaining, remoteClientBid);
@@ -1635,17 +1639,20 @@
       if (!gameState || gameState.phase === 'result' || gameState.phase === 'gameover') return;
       undoStack.push(JSON.parse(JSON.stringify(gameState)));
 
-      const rBid = gameState.red.lastBid !== null ? gameState.red.lastBid : 0;
-      const bBid = gameState.blue.lastBid !== null ? gameState.blue.lastBid : 0;
+      if (gameState.red.passIntent && gameState.red.lastBid && gameState.red.lastBid > 0) {
+        gameState.red.remaining = Math.min(120, Number((gameState.red.remaining + gameState.red.lastBid).toFixed(1)));
+        gameState.red.lastBid = 0;
+      }
+      if (gameState.blue.passIntent && gameState.blue.lastBid && gameState.blue.lastBid > 0) {
+        gameState.blue.remaining = Math.min(120, Number((gameState.blue.remaining + gameState.blue.lastBid).toFixed(1)));
+        gameState.blue.lastBid = 0;
+      }
 
-      gameState.red.holding = false;
-      gameState.blue.holding = false;
-      gameState.red.lockedOut = true;
-      gameState.blue.lockedOut = true;
+      const rBid = gameState.red.passIntent ? 0 : (gameState.red.lastBid !== null ? gameState.red.lastBid : 0);
+      const bBid = gameState.blue.passIntent ? 0 : (gameState.blue.lastBid !== null ? gameState.blue.lastBid : 0);
 
       let winner = 'draw';
       let resultDesc = '';
-
       if (rBid > bBid) {
         winner = 'red';
         gameState.red.score += 1;
@@ -1889,8 +1896,16 @@
 
     function togglePassIntent(checked) {
       if (!gameState || !session.team) return;
-      gameState[session.team].passIntent = Boolean(checked);
-      syncGameState();
+      const isChecked = Boolean(checked);
+      gameState[session.team].passIntent = isChecked;
+      if (isChecked && gameState[session.team].lockedOut && gameState[session.team].lastBid > 0) {
+        gameState[session.team].remaining = Math.min(120, Number((gameState[session.team].remaining + gameState[session.team].lastBid).toFixed(1)));
+        gameState[session.team].lastBid = 0;
+        if (session.team === localHold.team || localHold.releasedRound === gameState.round) {
+          localHold.lockedBid = 0;
+        }
+      }
+      syncGameState({ action: 'PASS_INTENT_UPDATE', clientBidSeconds: isChecked ? 0 : null });
       renderAllUI();
     }
 
