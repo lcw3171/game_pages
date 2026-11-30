@@ -1543,7 +1543,14 @@
           playerObj.liveUsed = playerObj.lastBid;
         }
 
-        // 只要雙方都已放手（!holding），無論哪一方最後放手都立即結算並鎖定等待主持人解鎖
+        // 若本機為玩家端，立即將鎖定的出價與放手狀態傳送給主持人同步
+        if (session.role === 'player') {
+          syncGameState({ action: 'HOLD_END', releasedAt: now });
+          renderAllUI();
+          return;
+        }
+
+        // 主持人端：只要雙方都已放手（!holding），無論哪一方最後放手都立即結算並鎖定等待主持人解鎖
         if (!gameState.red.holding && !gameState.blue.holding) {
           if (gameState.red.lastBid === null) gameState.red.lastBid = 0;
           if (gameState.blue.lastBid === null) gameState.blue.lastBid = 0;
@@ -1794,10 +1801,15 @@
         document.getElementById('player-round-label').textContent = gameState.round;
         document.getElementById('player-pass-toggle').checked = Boolean(me.passIntent);
 
+        // 計算我方即時剩餘時間：若已鎖定或放手則立即扣除 lastBid 凍結顯示；若按實中則即時倒數
         let liveRemaining = me.remaining;
-        if (gameState.phase === 'bidding' && me.holding && !me.passIntent && gameState.biddingStart) {
-          const elapsed = (now - gameState.biddingStart) / 1000;
-          liveRemaining = Math.max(0, me.remaining - elapsed);
+        if (gameState.phase === 'bidding') {
+          if (!me.holding && me.lastBid !== null) {
+            liveRemaining = Math.max(0, me.remaining - me.lastBid);
+          } else if (me.holding && !me.passIntent && gameState.biddingStart) {
+            const elapsed = (now - gameState.biddingStart) / 1000;
+            liveRemaining = Math.max(0, me.remaining - elapsed);
+          }
         }
         document.getElementById('player-own-remaining').textContent = formatTime(liveRemaining);
 
@@ -1835,12 +1847,12 @@
         } else if (gameState.phase === 'bidding') {
           const redUsedNow = gameState.red.holding && !gameState.red.passIntent && gameState.biddingStart
             ? Math.min(gameState.red.remaining, (now - gameState.biddingStart) / 1000)
-            : (gameState.red.lastBid || gameState.red.liveUsed || 0);
+            : (gameState.red.lastBid !== null ? gameState.red.lastBid : (gameState.red.liveUsed || 0));
           const blueUsedNow = gameState.blue.holding && !gameState.blue.passIntent && gameState.biddingStart
             ? Math.min(gameState.blue.remaining, (now - gameState.biddingStart) / 1000)
-            : (gameState.blue.lastBid || gameState.blue.liveUsed || 0);
+            : (gameState.blue.lastBid !== null ? gameState.blue.lastBid : (gameState.blue.liveUsed || 0));
 
-          if (me.holding) {
+          if (me.holding && !me.lockedOut) {
             banner.textContent = `🔥 同步計時中｜🔴 已用 ${redUsedNow.toFixed(1)}s · 🔵 已用 ${blueUsedNow.toFixed(1)}s`;
             mainTxt.textContent = me.passIntent ? '按實中（放手即 0.0s 棄標）' : `按實計時中（已用 ${(isRed ? redUsedNow : blueUsedNow).toFixed(1)}s）`;
             subTxt.textContent = '鬆開手指立即停止計時並鎖定';
@@ -1894,7 +1906,9 @@
         const left = Math.max(0, 3 - (now - gameState.countdownStart) / 1000).toFixed(1);
         projBanner.textContent = `⏱️ 準備倒數：${left} 秒`;
       } else if (gameState.phase === 'bidding') {
-        projBanner.textContent = '🔥 暗標競投進行中（剩餘時間保密）';
+        const rStatus = gameState.red.lockedOut ? `🔴 已鎖定` : (gameState.red.holding ? `🔴 計時中` : `🔴 未按實`);
+        const bStatus = gameState.blue.lockedOut ? `🔵 已鎖定` : (gameState.blue.holding ? `🔵 計時中` : `🔵 未按實`);
+        projBanner.textContent = `🔥 暗標競投進行中（${rStatus} ｜ ${bStatus}）`;
       } else {
         projBanner.textContent = '等待雙方同時按實按鈕開始...';
       }
@@ -1968,12 +1982,18 @@
 
       if (gameState.phase === 'bidding' && gameState.biddingStart) {
         const elapsed = Math.max(0, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
-        if (gameState.red.holding) {
+        if (gameState.red.holding && !gameState.red.lockedOut) {
           hostRedUsed = gameState.red.passIntent ? 0 : Math.min(gameState.red.remaining, elapsed);
           hostRedLiveRem = Math.max(0, gameState.red.remaining - hostRedUsed);
+        } else if (gameState.red.lastBid !== null) {
+          hostRedUsed = gameState.red.lastBid;
+          hostRedLiveRem = Math.max(0, gameState.red.remaining - hostRedUsed);
         }
-        if (gameState.blue.holding) {
+        if (gameState.blue.holding && !gameState.blue.lockedOut) {
           hostBlueUsed = gameState.blue.passIntent ? 0 : Math.min(gameState.blue.remaining, elapsed);
+          hostBlueLiveRem = Math.max(0, gameState.blue.remaining - hostBlueUsed);
+        } else if (gameState.blue.lastBid !== null) {
+          hostBlueUsed = gameState.blue.lastBid;
           hostBlueLiveRem = Math.max(0, gameState.blue.remaining - hostBlueUsed);
         }
       }
@@ -2008,31 +2028,30 @@
         }
       };
 
-      const onRelease = () => {
+      const onRelease = (e) => {
         const targetTeam = localHold.team || session.team;
-        if (localHold.active || (targetTeam && gameState && gameState[targetTeam] && gameState[targetTeam].holding)) {
+        if (!targetTeam || !gameState || !gameState[targetTeam]) return;
+        if (localHold.active || gameState[targetTeam].holding) {
           endHold(targetTeam);
         }
       };
 
+      btn.addEventListener('pointerdown', onPress);
+      btn.addEventListener('pointerup', onRelease);
+      btn.addEventListener('pointercancel', onRelease);
       btn.addEventListener('mousedown', onPress);
       btn.addEventListener('touchstart', onPress, { passive: false });
       btn.addEventListener('mouseup', onRelease);
       btn.addEventListener('touchend', onRelease);
       btn.addEventListener('touchcancel', onRelease);
+      window.addEventListener('pointerup', onRelease);
+      window.addEventListener('pointercancel', onRelease);
       window.addEventListener('mouseup', onRelease);
       window.addEventListener('touchend', onRelease);
       window.addEventListener('touchcancel', onRelease);
       window.addEventListener('blur', onRelease);
-
-      window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' && session.team && !e.repeat) {
-          e.preventDefault();
-          if (isFreezeActive || !gameState) return;
-          if (gameState[session.team] && gameState[session.team].lockedOut) return;
-          if (gameState.phase === 'result' || gameState.phase === 'gameover') return;
-          if (!localHold.active) startHold(session.team);
-        }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) onRelease();
       });
       window.addEventListener('keyup', (e) => {
         if (e.code === 'Space' && session.team) {
@@ -2063,25 +2082,25 @@
         }
         renderAllUI();
       } else if (gameState.phase === 'bidding' && gameState.biddingStart) {
-        // 保底自動結算：若狀態同步後雙方皆已放手但尚未進入 result，立即觸發結算
-        if (!gameState.red.holding && !gameState.blue.holding) {
+        // 保底自動結算：若狀態同步後雙方皆已放手但尚未進入 result，立即觸發結算（僅由主持人執行）
+        if (session.role === 'host' && !gameState.red.holding && !gameState.blue.holding) {
           if (gameState.red.lastBid === null) gameState.red.lastBid = 0;
           if (gameState.blue.lastBid === null) gameState.blue.lastBid = 0;
           settleRound();
           return;
         }
         const elapsed = Math.max(0, Number(((now - gameState.biddingStart) / 1000).toFixed(1)));
-        if (gameState.red.holding) {
+        if (gameState.red.holding && !gameState.red.lockedOut) {
           gameState.red.liveUsed = gameState.red.passIntent ? 0 : Math.min(gameState.red.remaining, elapsed);
         }
-        if (gameState.blue.holding) {
+        if (gameState.blue.holding && !gameState.blue.lockedOut) {
           gameState.blue.liveUsed = gameState.blue.passIntent ? 0 : Math.min(gameState.blue.remaining, elapsed);
         }
-        if (gameState.red.holding && elapsed >= gameState.red.remaining) {
+        if (gameState.red.holding && !gameState.red.lockedOut && elapsed >= gameState.red.remaining) {
           endHold('red', now);
           return;
         }
-        if (gameState.blue.holding && elapsed >= gameState.blue.remaining) {
+        if (gameState.blue.holding && !gameState.blue.lockedOut && elapsed >= gameState.blue.remaining) {
           endHold('blue', now);
           return;
         }
