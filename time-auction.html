@@ -52,21 +52,6 @@
   <!-- Toast 通知容器 -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-  <!-- 遊戲中主持人斷線/離開凍結遮罩 -->
-  <div id="ta-freeze-overlay" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
-    <div class="max-w-md w-full glass-panel rounded-3xl p-6 sm:p-8 border-2 border-amber-500/70 space-y-4 shadow-2xl">
-      <div class="text-4xl">❄️</div>
-      <h2 class="text-xl sm:text-2xl font-black text-amber-400">主持人已離開或斷線 · 畫面已凍結</h2>
-      <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-        目前處於遊戲進行中，主持人已中斷連線。畫面已自動凍結並暫停計時，請等待主持人重新連線或返回大廳。
-      </p>
-      <button type="button" onclick="leaveToLobby()"
-        class="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-sm transition">
-        🏠 返回遊戲大廳
-      </button>
-    </div>
-  </div>
-
   <!-- ================= VIEW 0: 遊戲大廳 (LOBBY) ================= -->
   <div id="view-lobby" class="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
     <div class="max-w-xl w-full">
@@ -330,6 +315,7 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+      <!-- 紅方公開面板 -->
       <div class="glass-panel rounded-3xl p-6 sm:p-8 border-2 border-red-500/60 flex flex-col items-center text-center justify-between min-h-[280px]">
         <div class="w-full flex items-center justify-between">
           <span class="px-3 py-1 rounded-full bg-red-950 text-red-300 text-xs font-black">🔴 RED TEAM</span>
@@ -345,6 +331,7 @@
         </div>
       </div>
 
+      <!-- 藍方公開面板 -->
       <div class="glass-panel rounded-3xl p-6 sm:p-8 border-2 border-blue-500/60 flex flex-col items-center text-center justify-between min-h-[280px]">
         <div class="w-full flex items-center justify-between">
           <span class="px-3 py-1 rounded-full bg-blue-950 text-blue-300 text-xs font-black">🔵 BLUE TEAM</span>
@@ -454,13 +441,23 @@
     let selectedJoinTeam = 'red';
     let auctionTickTimer = null;
 
-    let session = { role: null, team: null, roomCode: '', myName: '' };
-    let localHold = { active: false, team: null };
+    let session = {
+      role: null, // 'host' | 'cohost' | 'player'
+      team: null, // 'red' | 'blue'
+      roomCode: '',
+      myName: ''
+    };
+
+    let localHold = {
+      active: false,
+      team: null
+    };
+
     let matchState = {
       roomCode: '',
-      status: 'waiting',
+      status: 'waiting', // 'waiting' | 'playing'
       round: 1,
-      phase: 'ready',
+      phase: 'ready', // 'ready' | 'bidding' | 'round_end' | 'gameover'
       bannerText: '等待雙方選手按實按鈕...',
       red: { joined: false, name: '紅方', score: 0, realMs: 120000, publicMs: 120000, holding: false },
       blue: { joined: false, name: '藍方', score: 0, realMs: 120000, publicMs: 120000, holding: false }
@@ -476,10 +473,13 @@
         error: 'bg-red-950/95 border-red-500 text-red-200'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl ${styles[type] || styles.info}`;
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 ${styles[type] || styles.info}`;
       el.textContent = msg;
       box.appendChild(el);
-      setTimeout(() => el.remove(), 3200);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
     }
 
     function formatMs(ms) {
@@ -510,13 +510,20 @@
 
     function copyInviteLink() {
       const inp = document.getElementById('waiting-invite-url');
-      if (inp) { inp.select(); inp.setSelectionRange(0, 99999); }
-      try { document.execCommand('copy'); showToast('📋 已複製專屬邀請連結！', 'success'); } catch (e) {}
+      if (inp) {
+        inp.select();
+        inp.setSelectionRange(0, 99999);
+      }
+      try {
+        document.execCommand('copy');
+        showToast('📋 已複製專屬邀請連結！', 'success');
+      } catch (e) {}
     }
 
     function registerLocalActiveRoom(code) {
       try {
-        const map = JSON.parse(localStorage.getItem(TA_ROOMS_KEY) || '{}');
+        const raw = localStorage.getItem(TA_ROOMS_KEY);
+        const map = raw ? JSON.parse(raw) : {};
         map[code] = { code, ts: Date.now() };
         localStorage.setItem(TA_ROOMS_KEY, JSON.stringify(map));
       } catch (e) {}
@@ -525,7 +532,9 @@
     function unregisterLocalActiveRoom(code) {
       if (!code) return;
       try {
-        const map = JSON.parse(localStorage.getItem(TA_ROOMS_KEY) || '{}');
+        const raw = localStorage.getItem(TA_ROOMS_KEY);
+        if (!raw) return;
+        const map = JSON.parse(raw);
         delete map[code];
         localStorage.setItem(TA_ROOMS_KEY, JSON.stringify(map));
       } catch (e) {}
@@ -533,14 +542,20 @@
 
     function checkLocalActiveRoom(code) {
       try {
-        const map = JSON.parse(localStorage.getItem(TA_ROOMS_KEY) || '{}');
+        const raw = localStorage.getItem(TA_ROOMS_KEY);
+        if (!raw) return false;
+        const map = JSON.parse(raw);
         return Boolean(map[code]);
-      } catch (e) { return false; }
+      } catch (e) {
+        return false;
+      }
     }
 
     function cleanupNetwork() {
       if (auctionTickTimer) { clearInterval(auctionTickTimer); auctionTickTimer = null; }
-      if (session.role === 'host' && session.roomCode) unregisterLocalActiveRoom(session.roomCode);
+      if (session.role === 'host' && session.roomCode) {
+        unregisterLocalActiveRoom(session.roomCode);
+      }
       taHostConnections.forEach(c => { try { if (c.conn) c.conn.close(); } catch (e) {} });
       taHostConnections = [];
       if (taClientConn) { try { taClientConn.close(); } catch (e) {} taClientConn = null; }
@@ -590,7 +605,9 @@
 
     function quickJoinUrlRoom() {
       const code = (document.getElementById('url-room-code-label')?.textContent || '').trim();
-      if (code && code !== '----') document.getElementById('join-room-code').value = code;
+      if (code && code !== '----') {
+        document.getElementById('join-room-code').value = code;
+      }
       openJoinForm('player');
     }
 
@@ -599,24 +616,12 @@
       const redBtn = document.getElementById('pick-team-red');
       const blueBtn = document.getElementById('pick-team-blue');
       if (team === 'red') {
-        if (redBtn) redBtn.className = 'py-3.5 px-4 rounded-xl border-2 border-red-500 bg-red-950/50 text-red-200 font-black text-sm transition';
-        if (blueBtn) blueBtn.className = 'py-3.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 font-bold text-sm transition';
+        redBtn.className = 'py-3.5 px-4 rounded-xl border-2 border-red-500 bg-red-950/50 text-red-200 font-black text-sm transition';
+        blueBtn.className = 'py-3.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 font-bold text-sm transition';
       } else {
-        if (blueBtn) blueBtn.className = 'py-3.5 px-4 rounded-xl border-2 border-blue-500 bg-blue-950/50 text-blue-200 font-black text-sm transition';
-        if (redBtn) redBtn.className = 'py-3.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 font-bold text-sm transition';
+        redBtn.className = 'py-3.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 font-bold text-sm transition';
+        blueBtn.className = 'py-3.5 px-4 rounded-xl border-2 border-blue-500 bg-blue-950/50 text-blue-200 font-black text-sm transition';
       }
-    }
-
-    function setAuctionFreezeOverlay(frozen) {
-      const ov = document.getElementById('ta-freeze-overlay');
-      if (!ov) return;
-      ov.classList.toggle('hidden', !frozen);
-      if (frozen) releaseHoldPad();
-    }
-
-    function isCurrentlyInAuctionGame() {
-      const hdr = document.getElementById('in-game-header');
-      return Boolean(hdr && !hdr.classList.contains('hidden')) || matchState.status === 'playing';
     }
 
     function setupLocalBroadcast(code) {
@@ -627,17 +632,21 @@
           broadcastChannel.onmessage = (ev) => {
             if (!ev || !ev.data) return;
             if (ev.data.type === 'ROOM_CLOSED' && session.role !== 'host') {
-              if (isCurrentlyInAuctionGame()) {
-                setAuctionFreezeOverlay(true);
-                showToast('📡 主持人已離開房間，畫面已凍結！', 'warning');
-              } else {
-                showToast('👑 主持人已關閉房間，全員返回遊戲大廳', 'warning');
-                leaveToLobby();
-              }
+              showToast('👑 主持人已關閉房間，全員返回遊戲大廳', 'warning');
+              leaveToLobby();
               return;
             }
-            if (ev.data.type === 'SYNC_STATE' && session.role !== 'host' && ev.data.state) {
-              setAuctionFreezeOverlay(false);
+            if (ev.data.type === 'JOIN_TEAM' && session.role === 'host') {
+              handlePlayerSeatJoin(ev.data.team, ev.data.name);
+            } else if (ev.data.type === 'HOLD_STATE' && session.role === 'host') {
+              handlePlayerHoldChange(ev.data.team, ev.data.holding);
+            } else if (ev.data.type === 'PLAYER_LEAVE' && session.role === 'host') {
+              handlePlayerSeatLeave(ev.data.team);
+            } else if (ev.data.type === 'COHOST_ACTION' && session.role === 'host') {
+              if (ev.data.action === 'START') startAuctionMatch();
+              else if (ev.data.action === 'NEXT') hostNextRound();
+              else if (ev.data.action === 'RESET') hostResetMatch();
+            } else if (ev.data.type === 'SYNC_STATE' && session.role !== 'host' && ev.data.state) {
               applySyncedMatchState(ev.data.state);
             }
           };
@@ -648,10 +657,16 @@
     function broadcastMatchState() {
       if (session.role !== 'host' || !session.roomCode) return;
       const msg = { type: 'SYNC_STATE', state: matchState };
-      try { localStorage.setItem(`ta_state_${session.roomCode}`, JSON.stringify(matchState)); } catch (e) {}
-      if (broadcastChannel) { try { broadcastChannel.postMessage(msg); } catch (e) {} }
+      try {
+        localStorage.setItem(`ta_state_${session.roomCode}`, JSON.stringify(matchState));
+      } catch (e) {}
+      if (broadcastChannel) {
+        try { broadcastChannel.postMessage(msg); } catch (e) {}
+      }
       taHostConnections = taHostConnections.filter(c => c && c.conn && c.conn.open);
-      taHostConnections.forEach(c => { try { c.conn.send(msg); } catch (e) {} });
+      taHostConnections.forEach(c => {
+        try { c.conn.send(msg); } catch (e) {}
+      });
     }
 
     function handlePlayerSeatJoin(team, name) {
@@ -706,7 +721,9 @@
           taPeer.on('connection', (conn) => {
             const entry = { conn, team: null };
             taHostConnections.push(entry);
-            conn.on('open', () => { try { conn.send({ type: 'SYNC_STATE', state: matchState }); } catch (e) {} });
+            conn.on('open', () => {
+              try { conn.send({ type: 'SYNC_STATE', state: matchState }); } catch (e) {}
+            });
             conn.on('data', (msg) => {
               if (!msg) return;
               if (msg.type === 'JOIN_TEAM') {
@@ -724,7 +741,9 @@
                 else if (msg.action === 'RESET') hostResetMatch();
               }
             });
-            conn.on('close', () => { if (entry.team) handlePlayerSeatLeave(entry.team); });
+            conn.on('close', () => {
+              if (entry.team) handlePlayerSeatLeave(entry.team);
+            });
           });
         } catch (e) {}
       });
@@ -839,29 +858,18 @@
             });
             conn.on('data', (msg) => {
               if (msg && msg.type === 'ROOM_CLOSED') {
-                if (isCurrentlyInAuctionGame()) {
-                  setAuctionFreezeOverlay(true);
-                  showToast('📡 主持人已離開房間，畫面已凍結！', 'warning');
-                } else {
-                  showToast('👑 主持人已關閉房間，全員返回遊戲大廳', 'warning');
-                  leaveToLobby();
-                }
+                showToast('👑 主持人已關閉房間，全員返回遊戲大廳', 'warning');
+                leaveToLobby();
                 return;
               }
               if (msg && msg.type === 'SYNC_STATE' && msg.state) {
-                setAuctionFreezeOverlay(false);
                 applySyncedMatchState(msg.state);
               }
             });
             conn.on('close', () => {
               if (session.roomCode) {
-                if (isCurrentlyInAuctionGame()) {
-                  setAuctionFreezeOverlay(true);
-                  showToast('📡 主持人已斷線，遊戲畫面已凍結！', 'warning');
-                } else {
-                  showToast('👑 主持人已離開房間，全員返回遊戲大廳', 'warning');
-                  leaveToLobby();
-                }
+                showToast('👑 主持人已離開房間，全員返回遊戲大廳', 'warning');
+                leaveToLobby();
               }
             });
             conn.on('error', () => { clearTimeout(timer); failAndFallback(); });
@@ -1016,6 +1024,7 @@
 
       if (winnerTeam === 'red' || winnerTeam === 'blue') {
         matchState[winnerTeam].score += 1;
+        // 只有得標者會公開最新剩餘時間
         matchState[winnerTeam].publicMs = matchState[winnerTeam].realMs;
         matchState.bannerText = `🏆 第 ${matchState.round} 回合由「${matchState[winnerTeam].name}」得標！最新時間已公開`;
       } else {
@@ -1116,6 +1125,7 @@
     }
 
     function renderAllInGameViews() {
+      // 1. 選手端
       if (session.role === 'player' && (session.team === 'red' || session.team === 'blue')) {
         const me = matchState[session.team];
         document.getElementById('player-round-label').textContent = matchState.round;
@@ -1125,6 +1135,7 @@
         document.getElementById('player-phase-hint').textContent = matchState.bannerText;
       }
 
+      // 2. 投影大螢幕
       document.getElementById('proj-round-num').textContent = matchState.round;
       document.getElementById('proj-center-banner').textContent = matchState.bannerText;
       document.getElementById('proj-red-name').textContent = matchState.red.name;
@@ -1137,6 +1148,7 @@
       document.getElementById('proj-blue-public-time').textContent = formatMs(matchState.blue.publicMs);
       document.getElementById('proj-blue-hold-badge').textContent = matchState.blue.holding ? '🔥 已按實' : '未按實';
 
+      // 3. 主持人控台
       document.getElementById('host-round-num').textContent = matchState.round;
       document.getElementById('host-red-name').textContent = `🔴 ${matchState.red.name}`;
       document.getElementById('host-red-score').textContent = `${matchState.red.score} 分`;
@@ -1152,14 +1164,28 @@
     }
 
     function leaveToLobby() {
-      setAuctionFreezeOverlay(false);
       if (session.role === 'host' && session.roomCode) {
-        if (broadcastChannel) { try { broadcastChannel.postMessage({ type: 'ROOM_CLOSED' }); } catch (e) {} }
-        taHostConnections.forEach(c => { if (c && c.conn && c.conn.open) { try { c.conn.send({ type: 'ROOM_CLOSED' }); } catch (e) {} } });
-        try { localStorage.setItem(`ta_closed_${session.roomCode}`, String(Date.now())); } catch (e) {}
+        if (broadcastChannel) {
+          try { broadcastChannel.postMessage({ type: 'ROOM_CLOSED' }); } catch (e) {}
+        }
+        taHostConnections.forEach(c => {
+          if (c && c.conn && c.conn.open) {
+            try { c.conn.send({ type: 'ROOM_CLOSED' }); } catch (e) {}
+          }
+        });
+        try {
+          localStorage.setItem(`ta_closed_${session.roomCode}`, String(Date.now()));
+        } catch (e) {}
       } else if (session.role === 'player' && session.roomCode && session.team) {
-        if (taClientConn && taClientConn.open) { try { taClientConn.send({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {} }
-        if (broadcastChannel) { try { broadcastChannel.postMessage({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {} }
+        if (taClientConn && taClientConn.open) {
+          try { taClientConn.send({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
+        }
+        if (broadcastChannel) {
+          try { broadcastChannel.postMessage({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
+        }
+        try {
+          localStorage.setItem(`ta_leave_${session.roomCode}`, JSON.stringify({ team: session.team, ts: Date.now() }));
+        } catch (e) {}
       }
       localHold.active = false;
       localHold.team = null;
@@ -1172,17 +1198,29 @@
       backToRoleStep();
     }
 
+    window.addEventListener('pagehide', () => {
+      if (session.role === 'host' && session.roomCode) {
+        if (broadcastChannel) {
+          try { broadcastChannel.postMessage({ type: 'ROOM_CLOSED' }); } catch (e) {}
+        }
+        taHostConnections.forEach(c => {
+          if (c && c.conn && c.conn.open) {
+            try { c.conn.send({ type: 'ROOM_CLOSED' }); } catch (e) {}
+          }
+        });
+        try {
+          localStorage.setItem(`ta_closed_${session.roomCode}`, String(Date.now()));
+        } catch (e) {}
+        unregisterLocalActiveRoom(session.roomCode);
+      }
+    });
+
     (function initTimeAuction() {
       window.addEventListener('storage', (ev) => {
         if (!ev || !ev.key || !session.roomCode) return;
         if (ev.key === `ta_closed_${session.roomCode}` && ev.newValue && session.role !== 'host') {
-          if (isCurrentlyInAuctionGame()) {
-            setAuctionFreezeOverlay(true);
-            showToast('📡 主持人已離開房間，畫面已凍結！', 'warning');
-          } else {
-            showToast('👑 主持人已關閉房間，全員返回遊戲大廳', 'warning');
-            leaveToLobby();
-          }
+          showToast('👑 主持人已關閉房間，全員返回遊戲大廳', 'warning');
+          leaveToLobby();
           return;
         }
         if (ev.key.startsWith(`ta_client_evt_${session.roomCode}_`) && ev.newValue && session.role === 'host') {
