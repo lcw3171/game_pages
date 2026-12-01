@@ -2277,7 +2277,7 @@
               <span class="text-[10px] font-number text-zinc-500">#${i + 1}</span>
               <span class="text-xs font-bold text-white truncate w-full mt-0.5">${p.name} ${isMe ? '(你)' : ''}</span>
               <span class="text-[10px] mt-1 px-1.5 py-0.5 rounded ${p.isAi ? 'bg-zinc-800 text-zinc-400' : isNamed ? 'bg-emerald-950 text-emerald-400' : 'bg-red-950 text-red-300'}">
-                ${p.isAi ? 'AI 模擬' : isNamed ? '已改名就緒' : '等待改名'}
+                ${p.isAi ? 'AI 模擬' : isNamed ? '就緒' : '等待加入'}
               </span>
             </div>
           `);
@@ -2301,16 +2301,13 @@
         if (!isFull) {
           startBtn.textContent = `⏳ 等待齊人中 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})...`;
         } else if (!allNamed) {
-          startBtn.textContent = `⚠️ 尚有 ${unnamedPlayers.length} 位玩家未完成改名...`;
+          startBtn.textContent = `⏳ 等待 ${unnamedPlayers.length} 位玩家就緒中...`;
         } else {
-          startBtn.textContent = '🚀 全員已改名並齊人，正式開始遊戲！';
+          startBtn.textContent = '🚀 全員就緒，正式開始遊戲！';
         }
       } else {
         startBtn.disabled = true;
-        const meInLobby = lobbyState.joinedPlayers.find(p => p.uid === myPlayerUid);
-        startBtn.textContent = (meInLobby && !meInLobby.nameConfirmed)
-          ? '⚠️ 請先在上方輸入並確認你的顯示名稱！'
-          : `⏳ 等待主持人 [${lobbyState.hostName}] 開始遊戲 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})...`;
+        startBtn.textContent = `⏳ 等待主持人 [${lobbyState.hostName}] 開始遊戲 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})...`;
       }
     }
 
