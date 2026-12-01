@@ -4,16 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#04120c" />
-  <title>♥ 單人牢房 — 紅心J審判系統</title>
+  <meta name="theme-color" content="#09090b" />
+  <title>♥ 單人牢房 Jack of Hearts — 心理博弈對戰系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PeerJS 非同步多節點載入，確保按鈕永不卡死 -->
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Noto Sans TC', sans-serif;
-      background-color: #04120c;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #09090b;
       color: #f4f4f5;
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
@@ -24,116 +22,59 @@
     button { touch-action: manipulation; cursor: pointer; }
     button * { pointer-events: none; }
 
-    .diamond-bg {
+    .cell-bg {
       background-image:
-        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.22), transparent 60%),
-        radial-gradient(circle at 15% 85%, rgba(5, 150, 105, 0.14), transparent 55%),
-        linear-gradient(to bottom, #04150e, #020a06);
-    }
-
-    /* 投影大螢幕：深墨綠牢房藍圖網格背景 */
-    .scale-blueprint-bg {
-      background-color: #04140d;
-      background-image:
-        linear-gradient(to right, rgba(52, 211, 153, 0.07) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(52, 211, 153, 0.07) 1px, transparent 1px);
-      background-size: 36px 36px;
-    }
-
-    .beige-card-box {
-      background-color: #d6cfc2;
-      color: #141413;
-      border: 2px solid #9c9588;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 24px rgba(0, 0, 0, 0.65);
+        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14), transparent 55%),
+        radial-gradient(circle at 80% 90%, rgba(220, 38, 38, 0.12), transparent 50%),
+        linear-gradient(to bottom, #09090b, #050507);
     }
 
     .glass-panel {
-      background: rgba(6, 26, 18, 0.86);
+      background: rgba(24, 24, 27, 0.88);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(63, 63, 70, 0.65);
     }
 
     .suit-btn {
       transition: all 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
-      user-select: none;
     }
     .suit-btn:active:not(:disabled) {
       transform: scale(0.95);
     }
-
-    .hold-peek-zone {
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      touch-action: none;
+    .suit-btn.selected {
+      border-color: #f59e0b !important;
+      background: rgba(245, 158, 11, 0.2) !important;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
     }
-
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.25); }
-      50% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.65); }
-    }
-    .danger-glow {
-      animation: pulseGlow 1.6s infinite;
-    }
-
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #04120c; }
-    ::-webkit-scrollbar-thumb { background: #0f3928; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #16523a; }
   </style>
 </head>
-<body class="diamond-bg min-h-screen flex flex-col">
+<body class="cell-bg min-h-screen flex flex-col">
 
   <!-- Toast 通知容器 -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-  <!-- 斷線 / 暫停凍結全螢幕遮罩 -->
-  <div id="disconnect-overlay" style="display: none;" class="hidden fixed inset-0 z-[999] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-5 sm:p-8 text-center">
-    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-red-950/80 border-2 border-red-500 flex items-center justify-center mb-4 animate-pulse">
-      <span class="text-3xl sm:text-4xl">📡</span>
-    </div>
-    <div class="px-5 py-2 rounded-full bg-zinc-900 border-2 border-amber-500/80 text-sm sm:text-base font-bold text-zinc-200 mb-3 shadow-lg">
-      當前房間代碼：<span id="disconnect-room-code" class="font-number text-2xl sm:text-3xl font-black text-amber-400 tracking-widest ml-1.5">----</span>
-    </div>
-    <h2 id="disconnect-overlay-title" class="text-xl sm:text-3xl font-black text-red-400 tracking-wider mb-3">連線中斷 · 本回合已暫停</h2>
-    <div id="disconnect-names-list" class="flex flex-wrap items-center justify-center gap-2 mb-4 max-w-xl"></div>
-    <p id="disconnect-overlay-desc" class="text-zinc-300 text-xs sm:text-sm max-w-md mb-5 leading-relaxed">
-      目前有人斷線，全場（主持人、協作主持與參加者）畫面與 8 分鐘計時已凍結。斷線玩家使用上方房號重新加入後，系統會自動解除凍結！
-    </p>
-    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl px-8 py-4 mb-5">
-      <div class="text-xs text-zinc-400 uppercase tracking-widest mb-1">10 分鐘重連等待倒數</div>
-      <div id="disconnect-countdown" class="font-number text-4xl font-black text-amber-400">10:00</div>
-    </div>
-    <div class="w-full max-w-md px-2">
-      <button id="btn-freeze-return-lobby" type="button" onclick="leaveFromFreezeOverlay()"
-        class="w-full py-4 px-6 rounded-2xl bg-red-600 hover:bg-red-500 active:scale-[0.98] text-white border-2 border-red-400/70 font-black text-lg tracking-wider shadow-2xl transition cursor-pointer">
-        🏠 返回大廳
-      </button>
-    </div>
-  </div>
-
-  <!-- ================= VIEW 0: 遊戲大廳 (GAME LOBBY) ================= -->
-  <div id="view-lobby" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+  <!-- ================= VIEW 0: 遊戲大廳 (LOBBY) ================= -->
+  <div id="view-lobby" class="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
     <div class="max-w-xl w-full">
-      <!-- 頂部標題 -->
+      <div class="flex items-center justify-center mb-4">
+        <span class="px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-700/60 text-emerald-400 text-[11px] font-bold tracking-widest">
+          ♥ JACK OF HEARTS • SOLITARY CONFINEMENT
+        </span>
+      </div>
+
       <div class="text-center mb-8">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/60 border border-red-800/60 text-red-400 text-xs font-bold tracking-widest mb-3">
-          <span>♥ JACK OF HEARTS</span>
-          <span>·</span>
-          <span>10 人心理博弈審判</span>
-        </div>
-        <h1 class="font-title text-4xl sm:text-5xl font-black text-white tracking-wider drop-shadow-[0_0_20px_rgba(220,38,38,0.45)]">
+        <h1 class="font-title text-4xl sm:text-5xl font-black text-white tracking-wider drop-shadow-[0_0_20px_rgba(16,185,129,0.4)]">
           單 人 牢 房
         </h1>
         <p class="text-zinc-400 text-xs sm:text-sm mt-2">
-          10 人對決 · 隨機 <span class="text-red-400 font-bold">3 隻紅心J</span> vs <span class="text-emerald-400 font-bold">7 張普通啤牌</span> · 每回合限時 <span class="text-amber-400 font-bold">8 分鐘</span>
+          <span class="text-red-400 font-bold">3 隻紅心J</span> vs <span class="text-emerald-400 font-bold">7 張普通牌</span> · 每回合 <span class="text-amber-400 font-bold">8 分鐘</span> · 猜錯自己頸環花式即淘汰
         </p>
       </div>
 
-      <!-- 步驟 1: 選擇身份（加入 / 創建 / 協作主持） -->
-      <div id="lobby-step-select" class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
-        <div id="url-room-detected-banner" class="hidden mb-5 p-4 rounded-2xl bg-emerald-950/80 border border-emerald-500/70 flex items-center justify-between gap-3">
+      <!-- 步驟 1: 選擇身分 -->
+      <div id="lobby-step-select" class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div id="url-room-detected-banner" class="hidden p-4 rounded-2xl bg-emerald-950/80 border border-emerald-500/70 flex items-center justify-between gap-3">
           <div>
             <div class="text-xs font-bold text-emerald-300">🔗 已透過邀請連結識別房間</div>
             <div class="text-sm text-white mt-0.5">目標房號：<strong id="url-detected-code" class="font-number text-amber-400 text-lg">----</strong></div>
@@ -143,114 +84,99 @@
           </button>
         </div>
 
-        <div class="mb-6">
-          <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">你的顯示名稱（進入房間後亦可隨時更改）</label>
+        <!-- 顯示名稱輸入框 -->
+        <div class="bg-zinc-950/70 border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <label for="lobby-player-name" class="text-xs font-bold text-zinc-300 uppercase tracking-wider">👤 你的顯示名稱</label>
+            <span class="text-[11px] text-zinc-500">最多 12 字</span>
+          </div>
           <input id="lobby-player-name" type="text" maxlength="12" placeholder="輸入你的名字或代號..."
-            class="w-full px-4 py-3.5 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-bold text-base focus:outline-none focus:border-amber-500 transition" />
+            class="w-full px-4 py-3.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white font-bold text-base focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition" />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <button id="btn-home-join" type="button" onclick="showJoinRoomForm()"
-            class="group p-5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-emerald-500 text-left transition flex flex-col justify-between cursor-pointer">
-            <div class="w-12 h-12 rounded-xl bg-emerald-950/80 border border-emerald-700/60 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
-              🚪
+        <!-- 雙入口對稱卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+          <button type="button" onclick="showJoinRoomForm()"
+            class="group p-5 sm:p-6 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/95 border-2 border-zinc-700/90 hover:border-emerald-500 text-left transition flex flex-col justify-between min-h-[168px] shadow-lg">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-950/90 border border-emerald-700/60 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                🚪
+              </div>
+              <span class="text-xs font-bold text-emerald-400 opacity-80 group-hover:translate-x-1 transition">加入 →</span>
             </div>
-            <div>
+            <div class="mt-4">
               <div class="text-lg font-black text-white group-hover:text-emerald-400 transition">加入房間</div>
-              <div class="text-xs text-zinc-400 mt-1">輸入主持人提供的 4 位數房號或點擊邀請連結加入</div>
+              <div class="text-xs text-zinc-400 mt-1.5 leading-relaxed">輸入主持人提供的 4 位數房間代碼加入審判</div>
             </div>
           </button>
 
-          <div class="flex flex-col gap-3">
-            <button id="btn-home-create" type="button" onclick="showCreateRoomForm()"
-              class="group flex-1 p-5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-amber-500 text-left transition flex flex-col justify-between cursor-pointer">
-              <div class="w-12 h-12 rounded-xl bg-amber-950/80 border border-amber-700/60 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
+          <button type="button" onclick="confirmCreateRoom()"
+            class="group p-5 sm:p-6 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/95 border-2 border-zinc-700/90 hover:border-amber-500 text-left transition flex flex-col justify-between min-h-[168px] shadow-lg">
+            <div class="flex items-center justify-between">
+              <div class="w-12 h-12 rounded-2xl bg-amber-950/90 border border-amber-700/60 flex items-center justify-center text-2xl group-hover:scale-110 transition">
                 👑
               </div>
-              <div>
-                <div class="text-lg font-black text-white group-hover:text-amber-400 transition">創建 10 人房間 (主持)</div>
-                <div class="text-xs text-zinc-400 mt-1">自動生成房號與邀請網址，支援投影大螢幕與 AI 補位</div>
-              </div>
-            </button>
-
-            <button id="btn-home-cohost" type="button" onclick="openCoHostJoinForm()"
-              class="w-full px-4 py-3 rounded-xl bg-amber-950/35 hover:bg-amber-900/50 border border-amber-600/50 text-left transition flex items-center justify-between gap-2 cursor-pointer">
-              <div>
-                <div class="text-xs sm:text-sm font-black text-amber-300">🎙️ 協作主持進入</div>
-                <div class="text-[11px] text-zinc-400">最多 2 人 · 輸入 4 位數房號入後台</div>
-              </div>
-              <span class="text-amber-400 font-bold text-sm">→</span>
-            </button>
-          </div>
+              <span class="text-xs font-bold text-amber-400 opacity-80 group-hover:translate-x-1 transition">開房 →</span>
+            </div>
+            <div class="mt-4">
+              <div class="text-lg font-black text-white group-hover:text-amber-400 transition">創建房間 (主持)</div>
+              <div class="text-xs text-zinc-400 mt-1.5 leading-relaxed">10 人標準局（3 紅心J + 7 普通牌），自動生成邀請連結</div>
+            </div>
+          </button>
         </div>
 
-        <div class="mt-5 pt-4 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-400">
+        <!-- 底部狀態列 -->
+        <div class="pt-4 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-400">
           <span id="p2p-status-badge" class="flex items-center gap-1.5">
             <span id="p2p-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span id="p2p-status-text">P2P 跨手機直連與本機同步引擎已就緒（支援自動偵測離開與斷線）</span>
+            <span id="p2p-status-text">P2P 跨手機直連與本機同步引擎已就緒</span>
           </span>
+        </div>
+
+        <!-- 僅在第一頁大廳左下角顯示返回遊戲選項（與其他遊戲一致） -->
+        <div class="pt-2 flex justify-start">
+          <a id="btn-back-to-hub" href="index.html" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-amber-400 text-xs sm:text-sm font-black text-zinc-100 hover:text-amber-300 shadow-lg transition inline-flex items-center gap-2">
+            <span>🎮</span> ← 返回遊戲選項
+          </a>
         </div>
       </div>
 
       <!-- 步驟 2A: 加入房間表單 -->
       <div id="lobby-step-join" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div class="flex items-center justify-between mb-6">
-          <h2 id="join-form-title" class="text-xl font-black text-white">🚪 加入現有房間</h2>
+          <h2 class="text-xl font-black text-white">🚪 加入現有房間</h2>
           <button type="button" onclick="backToLobbySelect()" class="text-xs text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg bg-zinc-800">← 返回</button>
         </div>
 
-        <label id="join-code-label" class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">輸入 4 位數房間代碼（額外主持裝置可加 -HOST）</label>
-        <input id="join-room-code-input" type="text" maxlength="10" placeholder="例如：8492 或 8492-HOST"
-          class="w-full px-4 py-4 rounded-2xl bg-zinc-950 border-2 border-zinc-700 focus:border-emerald-500 text-center font-number text-2xl sm:text-3xl font-black tracking-[0.25em] text-emerald-400 uppercase mb-2 focus:outline-none" />
-        <p id="join-code-helper" class="text-[11px] text-zinc-400 text-center mb-6">
-          一般參賽者請輸入主持人提供的 4 位數房間代碼。
-        </p>
+        <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">輸入 4 位數房間代碼</label>
+        <input id="join-room-code-input" type="text" maxlength="6" placeholder="例如：7392"
+          class="w-full px-4 py-4 rounded-2xl bg-zinc-950 border-2 border-zinc-700 focus:border-emerald-500 text-center font-number text-3xl font-black tracking-[0.25em] text-emerald-400 uppercase mb-6 focus:outline-none" />
 
         <button id="btn-confirm-join" type="button" onclick="confirmJoinRoom()"
-          class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg shadow-emerald-950/50 transition">
+          class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base shadow-lg transition">
           連線並加入房間 →
         </button>
       </div>
 
-      <!-- 步驟 2B: 創建 10 人房間確認 -->
-      <div id="lobby-step-create" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
-        <div class="flex items-center justify-between mb-5">
-          <h2 class="text-xl font-black text-white">👑 創建 10 人單人牢房</h2>
-          <button type="button" onclick="backToLobbySelect()" class="text-xs text-zinc-400 hover:text-white px-3 py-1.5 rounded-lg bg-zinc-800">← 返回</button>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800 text-xs text-zinc-300 space-y-2 mb-6 leading-relaxed">
-          <div class="font-bold text-amber-400 text-sm">📋 10 人「單人牢房」核心規則：</div>
-          <div>• <strong>第 1 回合確認身份：</strong>進入遊戲後，每位玩家須<span class="text-amber-300 font-bold">長按螢幕</span>查看自己的牌面（<span class="text-red-400 font-bold">3 隻紅心J</span> vs <span class="text-emerald-400 font-bold">7 張普通啤牌</span>），放開即自動遮罩隱藏防偷窺。</div>
-          <div>• <strong>盲花式推理：</strong>每回合系統派發每人一個專屬花式（<span class="text-white font-bold">♠ / ♥ / ♦ / ♣</span>），但<strong>玩家自己看不到自己的花式</strong>，必須靠與場上其他人交流試探！</div>
-          <div>• <strong>準備與 8 分鐘計時：</strong>全員按 <span class="text-amber-300 font-bold">【準備就緒】</span> 後啟動 8 分鐘倒數；結束後進入花式選擇畫面，答對顯示「正確」，答錯則「已淘汰」並進入觀眾觀戰模式（可看全場花式與選擇，且淘汰者斷線不會凍結全場）。</div>
-        </div>
-
-        <button id="btn-confirm-create" type="button" onclick="confirmCreateRoom()"
-          class="w-full py-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black text-base shadow-lg shadow-amber-950/50 transition">
-          建立 10 人房間與專屬分享連結 →
-        </button>
-      </div>
-
-      <!-- 步驟 3: 等待室 (Waiting Room) -->
+      <!-- 步驟 2B: 等待室 (Waiting Room) -->
       <div id="lobby-step-waiting" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div class="flex items-center justify-between mb-4">
-          <span class="px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-xs font-bold">
-            10 人單人牢房模式
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+            10 人心理審判（3 ♥J vs 7 普通牌）
           </span>
           <button type="button" onclick="leaveLobbyRoom()" class="text-xs text-red-400 hover:text-red-300 px-3 py-1.5 rounded-lg bg-red-950/40 border border-red-900/50">
             離開房間
           </button>
         </div>
 
-        <div class="bg-zinc-950 border-2 border-dashed border-amber-500/60 rounded-2xl p-4 text-center mb-5">
-          <div class="text-xs text-zinc-400 uppercase tracking-widest mb-1">房間代碼 (Room Code)</div>
+        <div class="bg-zinc-950 border-2 border-dashed border-emerald-500/60 rounded-2xl p-4 text-center mb-5">
+          <div class="text-xs text-zinc-400 uppercase tracking-widest mb-1">房間代碼 (ROOM CODE)</div>
           <div id="display-room-code" class="font-number text-4xl sm:text-5xl font-black text-amber-400 tracking-[0.35em] select-all mb-3">
             ----
           </div>
 
           <div id="host-share-link-box" class="pt-3 border-t border-zinc-800/90 flex flex-col gap-2">
-            <div class="text-[11px] text-emerald-400 font-bold">🔗 專屬邀請網址（參加者打開即可自動識別房號加入）：</div>
+            <div class="text-[11px] text-emerald-400 font-bold">🔗 專屬邀請網址（參加者打開自動帶入房號）：</div>
             <div class="flex items-center gap-2">
               <input id="shareable-room-url-input" type="text" readonly
                 class="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-number text-zinc-300 select-all focus:outline-none" />
@@ -262,69 +188,49 @@
           </div>
         </div>
 
-        <!-- 等待室即時改名欄（參加者可隨時改名） -->
-        <div id="waiting-rename-box" class="mb-4 p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center gap-2">
-          <span class="text-xs text-zinc-400 font-bold shrink-0">✏️ 你的名稱：</span>
-          <input id="waiting-player-rename-input" type="text" maxlength="12" onchange="updateWaitingLobbyName(this.value)" placeholder="輸入新名稱..."
-            class="flex-1 px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 text-white font-bold text-sm focus:outline-none focus:border-amber-500" />
-          <button type="button" onclick="updateWaitingLobbyName(document.getElementById('waiting-player-rename-input').value)"
-            class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-bold text-xs shrink-0">
-            更新
-          </button>
-        </div>
-
         <div class="flex items-center justify-between mb-3">
           <div class="text-sm font-bold text-white">
-            已加入參賽者 (<span id="waiting-joined-count" class="text-emerald-400 font-number">0</span> / <span id="waiting-total-count" class="font-number">10</span>)
+            已加入玩家 (<span id="waiting-joined-count" class="text-emerald-400 font-number">0</span> / 10)
           </div>
           <button id="btn-fill-ai-lobby" type="button" onclick="fillRemainingWithAi()"
             class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
-            🤖 一鍵補齊 AI 玩家
+            🤖 一鍵補齊 AI 囚犯
           </button>
         </div>
 
-        <div id="lobby-roster-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-6"></div>
+        <div id="lobby-roster-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-6"></div>
 
         <button id="btn-lobby-start-game" type="button" onclick="startGameFromLobby()" disabled
           class="w-full py-4 rounded-2xl bg-emerald-600 disabled:bg-zinc-800 disabled:text-zinc-500 hover:bg-emerald-500 text-white font-black text-base transition shadow-lg">
-          ⏳ 等待齊人中 (0/10)...
+          ⏳ 等待齊人中...
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ================= 遊戲頂部導覽列 (In-Game Header) ================= -->
-  <header id="game-main-header" class="hidden sticky top-0 z-40 bg-[#03100a]/90 backdrop-blur-md border-b border-emerald-900/50 px-3 sm:px-6 py-2.5">
+  <!-- ================= 遊戲內頂部導航列 ================= -->
+  <header id="game-main-header" class="hidden sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800 px-3 sm:px-6 py-2.5">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <span class="text-red-500 text-xl">♥</span>
-        <div class="flex items-center gap-2">
-          <span class="font-title font-black text-sm sm:text-base text-white tracking-wider">單人牢房</span>
-          <span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 font-number text-xs text-amber-400 font-bold">
-            房號 #<span id="header-room-code">8888</span>
-          </span>
-          <span class="hidden sm:inline-block px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 text-xs">
-            10人局 · ROUND <span id="header-round-num" class="text-white font-bold">1</span>
-          </span>
-        </div>
+        <span class="font-title font-black text-sm sm:text-base text-white tracking-wider">單人牢房</span>
+        <span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 font-number text-xs text-amber-400 font-bold">
+          房號 #<span id="header-room-code">----</span>
+        </span>
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
         <button id="nav-btn-player" type="button" onclick="switchMainView('player')"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black transition">
-          📱 參加者端
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-black transition">
+          📱 囚犯視角
         </button>
         <button id="nav-btn-projector" type="button" onclick="switchMainView('projector')"
           class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
-          🖥️ 投影大螢幕
+          🖥️ 監控大螢幕
         </button>
         <button id="nav-btn-host" type="button" onclick="switchMainView('host')"
           class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
-          🛠️ 主持後台
-        </button>
-        <button id="nav-btn-ai" type="button" onclick="switchMainView('ai')"
-          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition">
-          🤖 AI 測試
+          🛠️ 獄長控台
         </button>
         <button type="button" onclick="returnToLobby()"
           class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-950/70 text-red-300 hover:bg-red-900/80 border border-red-800/60 transition">
@@ -334,519 +240,153 @@
     </div>
   </header>
 
-  <!-- ================= VIEW 1: 參加者牢房視角 (PLAYER VIEW) ================= -->
-  <main id="view-player" class="hidden flex-1 w-full max-w-3xl mx-auto px-3 sm:px-5 py-4 flex flex-col gap-4">
-    <!-- 主持預覽模式專屬提示列 -->
-    <div id="host-preview-banner" class="hidden rounded-2xl bg-indigo-950/90 border border-indigo-500/70 px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-      <span class="text-indigo-200 font-bold">👁️ 主持預覽模式：正在模擬檢視「#1 號玩家」手機畫面</span>
-      <button type="button" onclick="switchMainView('host')" class="px-3 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-black font-black shrink-0 transition">
-        返回主持後台 →
-      </button>
-    </div>
-
-    <!-- 頂部玩家資訊與即時改名列 -->
-    <div class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
-        <span id="player-seat-badge" class="px-2.5 py-1 rounded-lg bg-zinc-800 font-number text-xs font-black text-amber-400 shrink-0">P1</span>
-        <input id="player-name-input" type="text" maxlength="12" onchange="updatePlayerName(this.value)" placeholder="你的顯示名稱..."
-          class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-bold text-sm focus:outline-none focus:border-amber-500" />
-      </div>
-      <div class="flex items-center gap-3 shrink-0 text-right">
-        <div>
-          <div class="text-[10px] text-zinc-400">當前回合</div>
-          <div class="font-number font-black text-sm text-white">ROUND <span id="player-round-num">1</span></div>
-        </div>
-        <div class="bg-zinc-950 px-3 py-1 rounded-xl border border-zinc-800">
-          <div class="text-[10px] text-zinc-400">存活人數</div>
-          <div class="font-number font-black text-base text-emerald-400"><span id="player-alive-count">10</span>/10</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 個人機密身份卡（第 1 回合長按防偷窺查看，後續回合亦可長按覆核） -->
-    <div id="player-identity-card" class="glass-panel rounded-3xl p-5 sm:p-6 border-2 border-emerald-700/60 shadow-2xl relative overflow-hidden">
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-xs font-bold text-zinc-300 uppercase tracking-wider">🃏 機密身份卡（長按下方區域查看，放開即隱藏）</span>
-        <span id="player-role-badge" class="px-3 py-1 rounded-full text-xs font-black bg-zinc-800 text-amber-300 border border-zinc-700">
-          待確認
-        </span>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-        <!-- 左側：長按螢幕防偷窺感應區 -->
-        <div id="hold-reveal-card-box"
-          onpointerdown="startHoldRevealIdentity(event)"
-          onpointerup="stopHoldRevealIdentity()"
-          onpointerleave="stopHoldRevealIdentity()"
-          onpointercancel="stopHoldRevealIdentity()"
-          oncontextmenu="return false;"
-          class="hold-peek-zone p-5 rounded-2xl bg-zinc-950 border-2 border-dashed border-amber-500/70 hover:border-amber-400 flex flex-col items-center justify-center text-center min-h-[140px] cursor-pointer transition">
-          <div id="hold-mask-view" class="flex flex-col items-center justify-center">
-            <span class="text-3xl mb-1.5">👁️‍🗨️</span>
-            <div class="text-base font-black text-amber-400">請按實螢幕查看身份</div>
-            <div class="text-[11px] text-zinc-400 mt-1">放開手指會立即遮罩，防止四周偷看</div>
-          </div>
-          <div id="hold-revealed-view" class="hidden flex flex-col items-center justify-center">
-            <div class="text-[11px] text-zinc-400 mb-1">你的身份牌面</div>
-            <div id="player-card-title" class="text-3xl sm:text-4xl font-black text-white my-1">--</div>
-            <div id="player-faction-desc" class="text-xs font-bold mt-1 text-zinc-300">--</div>
-          </div>
-        </div>
-
-        <!-- 右側：本回合花式狀態（玩家自己無法看見，需靠他人告知） -->
-        <div class="p-5 rounded-2xl beige-card-box flex flex-col items-center justify-center text-center min-h-[140px]">
-          <div class="text-[11px] font-bold text-stone-700 uppercase tracking-wider mb-1">第 <span id="card-round-label">1</span> 回合你的花式</div>
-          <div id="player-suit-display" class="text-5xl sm:text-6xl font-black my-1 leading-none text-stone-800">
-            ？
-          </div>
-          <div id="player-suit-name" class="text-xs font-black text-stone-700 mt-1">
-            你看不到自己的花式，請向其他人打聽！
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 動態階段操作面板 -->
-    <!-- 階段 0: 第 1 回合確認身份 (CONFIRM IDENTITY) -->
-    <div id="player-phase-confirm-id" class="hidden glass-panel rounded-3xl p-5 sm:p-6 border-2 border-amber-500/60 text-center">
-      <div class="text-xs font-bold text-amber-400 uppercase tracking-widest mb-2">STEP 1 · 第 1 回合身份確認</div>
-      <h3 class="text-lg sm:text-xl font-black text-white mb-2">請先按實上方卡片確認你是否為「紅心J」</h3>
-      <p class="text-xs text-zinc-400 mb-5">
-        確認完畢後按下確認鍵（進度：<span id="confirm-id-progress-text" class="text-emerald-400 font-bold">0 / 10</span>），之後主持人後台將派發本回合花式。
-      </p>
-      <button id="btn-player-confirm-id" type="button" onclick="playerConfirmIdentity()"
-        class="w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.99] text-black font-black text-lg sm:text-xl tracking-wider shadow-xl transition">
-        👁️ 我已查看並確認身份
-      </button>
-    </div>
-
-    <!-- 階段 A: 按準備 (READY PHASE) -->
-    <div id="player-phase-ready" class="glass-panel rounded-3xl p-5 sm:p-6 border border-amber-500/40 text-center">
-      <div class="text-xs font-bold text-amber-400 uppercase tracking-widest mb-2">STEP 2 · 準備開始 8 分鐘交流</div>
-      <h3 class="text-lg sm:text-xl font-black text-white mb-2">主持人已派發每人一個專屬花式（你無法看見自己的花式）</h3>
-      <p class="text-xs text-zinc-400 mb-5">
-        當全場所有存活玩家（<span id="ready-progress-text" class="text-emerald-400 font-bold">0 / 10</span>）都按下「準備」後，系統將自動開始 <strong class="text-amber-300">8 分鐘</strong> 計時！
-      </p>
-      <button id="btn-player-ready" type="button" onclick="playerPressReady()"
-        class="w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.99] text-black font-black text-lg sm:text-xl tracking-wider shadow-xl transition">
-        ✋ 準備就緒 (READY)
-      </button>
-    </div>
-
-    <!-- 階段 B: 8 分鐘自由討論與試探計時 (TIMER 8 MINS) -->
-    <div id="player-phase-timer" class="hidden glass-panel rounded-3xl p-6 border-2 border-red-500/60 text-center danger-glow">
-      <div class="text-xs font-bold text-red-400 uppercase tracking-widest mb-1">STEP 3 · 自由交流與試探花式中</div>
-      <div id="player-countdown-clock" class="font-number text-5xl sm:text-6xl font-black text-white my-3 tracking-wider">
-        08:00
-      </div>
-      <p class="text-xs sm:text-sm text-zinc-300 max-w-md mx-auto leading-relaxed">
-        時間結束後將進入花式選擇畫面，請把握時間找出自己本回合獲派的花式！
-      </p>
-    </div>
-
-    <!-- 階段 D: 4 選 1 花式審判答題 (QUIZ 4 SUITS) -->
-    <div id="player-phase-quiz" class="hidden glass-panel rounded-3xl p-5 sm:p-6 border-2 border-amber-500/70">
-      <div class="text-center mb-4">
-        <div class="text-xs font-bold text-amber-400 uppercase tracking-widest mb-1">STEP 4 · 選擇你的花式</div>
-        <h3 class="text-lg sm:text-xl font-black text-white">請選擇本回合一開始系統派發給你的花式</h3>
-        <p class="text-xs text-zinc-400 mt-1">⚠️ 選擇結果將與本回合一開始派發的花式做對比，不正確即淘汰！</p>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 sm:gap-4">
-        <button type="button" onclick="playerSubmitSuitAnswer('♠')"
-          class="suit-btn py-5 sm:py-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-white flex flex-col items-center justify-center gap-1 shadow-lg">
-          <span class="text-4xl sm:text-5xl text-white">♠</span>
-          <span class="text-sm font-black text-zinc-200">黑桃 (Spades)</span>
-        </button>
-
-        <button type="button" onclick="playerSubmitSuitAnswer('♥')"
-          class="suit-btn py-5 sm:py-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-red-500 flex flex-col items-center justify-center gap-1 shadow-lg">
-          <span class="text-4xl sm:text-5xl text-red-500">♥</span>
-          <span class="text-sm font-black text-red-300">紅心 (Hearts)</span>
-        </button>
-
-        <button type="button" onclick="playerSubmitSuitAnswer('♦')"
-          class="suit-btn py-5 sm:py-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-red-500 flex flex-col items-center justify-center gap-1 shadow-lg">
-          <span class="text-4xl sm:text-5xl text-red-500">♦</span>
-          <span class="text-sm font-black text-red-300">方塊 (Diamonds)</span>
-        </button>
-
-        <button type="button" onclick="playerSubmitSuitAnswer('♣')"
-          class="suit-btn py-5 sm:py-6 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border-2 border-zinc-700 hover:border-white flex flex-col items-center justify-center gap-1 shadow-lg">
-          <span class="text-4xl sm:text-5xl text-white">♣</span>
-          <span class="text-sm font-black text-zinc-200">梅花 (Clubs)</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 階段 E: 答題結果顯示（正確 -> 等待主持按下一回合） -->
-    <div id="player-phase-result" class="hidden glass-panel rounded-3xl p-6 sm:p-8 text-center border-2">
-      <div id="player-result-icon" class="text-5xl mb-3">✅</div>
-      <h3 id="player-result-title" class="text-2xl sm:text-3xl font-black mb-2">正確！</h3>
-      <p id="player-result-desc" class="text-sm text-zinc-300 leading-relaxed">
-        你成功通過本回合審判，請等待主持人後台按下「下一回合」派發新花式...
-      </p>
-    </div>
-
-    <!-- 觀眾模式面板（已淘汰玩家專用：可即時看到不同玩家當下的花式與選擇） -->
-    <div id="player-spectator-panel" class="hidden glass-panel rounded-3xl p-5 sm:p-6 border-2 border-zinc-700 shadow-2xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-zinc-800">
-        <div>
-          <span class="px-2.5 py-0.5 rounded bg-red-950 border border-red-700 text-red-300 text-xs font-black">💀 已淘汰 · 觀眾觀戰模式</span>
-          <h3 class="text-base sm:text-lg font-black text-white mt-1.5">👁️ 全場玩家當下花式與選擇即時一覽</h3>
-        </div>
-        <div class="text-xs text-zinc-400">
-          你已進入觀眾模式（若離線或斷線不會凍結其他玩家畫面）
-        </div>
-      </div>
-      <div id="spectator-players-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-    </div>
-  </main>
-
-  <!-- ================= VIEW 2: 投影大螢幕視角 (PROJECTOR BIG SCREEN) ================= -->
-  <main id="view-projector" class="hidden flex-1 flex flex-col justify-between p-3 sm:p-6 max-w-[1600px] w-full mx-auto scale-blueprint-bg rounded-3xl border border-emerald-900/60 my-2 relative overflow-hidden">
-    <!-- 背景幾何裝飾線 -->
-    <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-20" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <line x1="600" y1="30" x2="600" y2="670" stroke="#34d399" stroke-width="2" />
-      <line x1="0" y1="350" x2="1200" y2="350" stroke="#34d399" stroke-width="2" />
-      <rect x="380" y="180" width="440" height="340" fill="none" stroke="#34d399" stroke-width="2" />
-    </svg>
-
-    <!-- 頂部狀態列 -->
-    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-3">
-      <div class="flex items-center gap-2.5">
-        <div class="px-4 py-1.5 rounded bg-zinc-900/90 border border-zinc-600 font-number font-black text-lg sm:text-2xl text-white">
-          ROUND <span id="proj-round-num">1</span>
-        </div>
-        <div id="proj-phase-badge" class="px-4 py-1.5 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-base">
-          ⏳ 等待全體存活玩家按準備...
-        </div>
-      </div>
-    </div>
-
-    <!-- 中央大倒數計時器 -->
-    <div class="relative z-10 my-2 flex flex-col items-center justify-center">
-      <div class="text-xs font-bold text-zinc-400 uppercase tracking-[0.3em] mb-1">SOLITARY CONFINEMENT TIMER</div>
-      <div id="proj-timer-display" class="beige-card-box font-number text-5xl sm:text-7xl font-black px-10 sm:px-16 py-3 sm:py-4 rounded-sm tracking-widest shadow-2xl">
-        08:00
-      </div>
-      <div id="proj-notice-display" class="text-xs sm:text-base font-bold text-amber-300 mt-2.5 text-center min-h-[24px]">
-        等待所有存活玩家確認花式並按下「準備」
-      </div>
-    </div>
-
-    <!-- 10 位玩家牢房狀態格 -->
-    <div id="proj-players-grid" class="relative z-10 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 my-auto py-2"></div>
-
-    <!-- 底部陣營戰況統計 -->
-    <div class="relative z-10 mt-3 pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-300">
-      <div>存活總人數：<strong id="proj-alive-total" class="font-number text-white text-base">10</strong> / 10 人</div>
-      <div class="font-number text-zinc-400">ROOM #<span id="proj-room-code">----</span></div>
-    </div>
-  </main>
-
-  <!-- ================= VIEW 3: 主持後台控台 (HOST BACKSTAGE VIEW) ================= -->
-  <main id="view-host" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
-    <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+  <!-- ================= VIEW 1: 囚犯（玩家）視角 ================= -->
+  <main id="view-player" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
+    <!-- 頂部狀態與倒數 -->
+    <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">主持控台</span>
-          <h2 class="text-lg sm:text-xl font-black text-white">第 <span id="host-round-num" class="text-amber-400 font-number">1</span> 回合監控</h2>
-          <span id="host-phase-label" class="px-2.5 py-0.5 rounded bg-zinc-800 text-xs font-bold text-emerald-400">準備階段</span>
+        <div class="text-xs text-zinc-400">第 <span id="player-round-num" class="font-number font-black text-amber-400">1</span> 回合 · 你的身分</div>
+        <div class="flex items-center gap-2 mt-1">
+          <span id="player-name-label" class="text-lg font-black text-white">玩家</span>
+          <span id="player-role-pill" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-zinc-800 text-zinc-300">身分隱藏</span>
         </div>
-        <p class="text-xs text-zinc-400 mt-1">
-          存活人數：<span id="host-alive-count" class="font-number font-bold text-white">10</span> 人 ·
-          剩餘時間：<span id="host-timer-text" class="font-number font-bold text-amber-400">08:00</span>
-        </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-host-preview-player" type="button" onclick="switchMainView('player')"
-          class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white transition">
-          👁️ 預覽玩家視角
+      <div class="text-right bg-zinc-950 px-4 py-2 rounded-xl border border-zinc-800">
+        <div class="text-[10px] text-zinc-400 uppercase tracking-wider">本回合剩餘討論時間</div>
+        <div id="player-timer-display" class="font-number text-2xl sm:text-3xl font-black text-amber-400">08:00</div>
+      </div>
+    </div>
+
+    <!-- 其他 9 位囚犯的頸環花式（自己永遠看不到自己的花式！） -->
+    <div class="glass-panel rounded-2xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs sm:text-sm font-black text-emerald-400">👁️ 其他囚犯背後頸環花式（你無法看見自己的花式）</span>
+        <span id="player-alive-count" class="font-number text-xs text-zinc-400">存活：10 / 10</span>
+      </div>
+      <div id="player-others-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+    </div>
+
+    <!-- 淘汰通知 -->
+    <div id="player-eliminated-box" class="hidden glass-panel rounded-2xl p-6 border-2 border-red-600 text-center">
+      <div class="text-4xl mb-2">💀</div>
+      <h2 class="text-2xl font-black text-red-500">你已猜錯頸環花式 · 遭到處決淘汰！</h2>
+      <p class="text-xs text-zinc-400 mt-1">請保持安靜，你可以繼續旁觀剩餘倖存者的心理博弈。</p>
+    </div>
+
+    <!-- 猜測自己頸環花式選擇區 -->
+    <div id="player-guess-box" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-black text-white">🔒 宣告你背後頸環的花式（時間結束前必須鎖定）</span>
+        <span class="text-xs text-zinc-400">選擇：<strong id="player-picked-suit-label" class="text-amber-400">尚未選擇</strong></span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button type="button" onclick="selectSuitGuess('♠')" data-suit="♠"
+          class="suit-btn p-4 rounded-2xl bg-zinc-900 border-2 border-zinc-700 hover:border-zinc-400 flex flex-col items-center gap-1">
+          <span class="text-4xl text-white">♠</span>
+          <span class="text-xs font-black text-zinc-300">黑桃 SPADE</span>
         </button>
-        <button id="btn-bgm-toggle" type="button" onclick="toggleBGM()"
-          class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-zinc-200 transition">
-          🔇 緊張音效：關
+        <button type="button" onclick="selectSuitGuess('♥')" data-suit="♥"
+          class="suit-btn p-4 rounded-2xl bg-zinc-900 border-2 border-zinc-700 hover:border-red-400 flex flex-col items-center gap-1">
+          <span class="text-4xl text-red-500">♥</span>
+          <span class="text-xs font-black text-red-300">紅心 HEART</span>
         </button>
-        <button id="btn-host-deal-suits" type="button" onclick="hostDealSuitsAndEnterReady()"
-          class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-xs font-bold text-white transition">
-          🃏 派發花式 (進入按準備)
+        <button type="button" onclick="selectSuitGuess('♦')" data-suit="♦"
+          class="suit-btn p-4 rounded-2xl bg-zinc-900 border-2 border-zinc-700 hover:border-red-400 flex flex-col items-center gap-1">
+          <span class="text-4xl text-red-500">♦</span>
+          <span class="text-xs font-black text-red-300">方塊 DIAMOND</span>
         </button>
-        <button type="button" onclick="hostForceAllReady()"
-          class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">
-          ✋ 全員按準備 (開始 8 分鐘)
+        <button type="button" onclick="selectSuitGuess('♣')" data-suit="♣"
+          class="suit-btn p-4 rounded-2xl bg-zinc-900 border-2 border-zinc-700 hover:border-zinc-400 flex flex-col items-center gap-1">
+          <span class="text-4xl text-white">♣</span>
+          <span class="text-xs font-black text-zinc-300">梅花 CLUB</span>
         </button>
-        <button type="button" onclick="hostFinishTimerNow()"
-          class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-black transition">
-          ⏭️ 結束 8 分鐘 (進入選花式)
+      </div>
+
+      <button id="btn-lock-suit" type="button" onclick="lockPlayerSuitGuess()"
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 text-black font-black text-base sm:text-lg shadow-xl transition">
+        🔒 鎖定本回合花式宣告
+      </button>
+    </div>
+  </main>
+
+  <!-- ================= VIEW 2: 監控大螢幕 (PROJECTOR) ================= -->
+  <main id="view-projector" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-between gap-4">
+    <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 font-number font-black text-lg text-emerald-300">
+          ROUND <span id="proj-round-num">1</span>
+        </span>
+        <span id="proj-status-text" class="text-sm sm:text-base font-black text-white">自由討論與試探進行中...</span>
+      </div>
+      <div class="font-number text-3xl sm:text-4xl font-black text-amber-400" id="proj-timer-display">08:00</div>
+    </div>
+
+    <div id="proj-players-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 my-auto"></div>
+
+    <div class="glass-panel rounded-2xl p-3 text-center text-xs text-zinc-400">
+      大螢幕僅顯示倖存狀態與鎖定進度（不公開花式與紅心J身分，避免洩密）
+    </div>
+  </main>
+
+  <!-- ================= VIEW 3: 獄長（主持人）控台 ================= -->
+  <main id="view-host" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
+    <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-xs text-amber-400 font-bold">👑 獄長上帝視角（可檢視全員真實花式與紅心J陣營）</div>
+        <h2 class="text-xl font-black text-white mt-0.5">
+          第 <span id="host-round-num" class="font-number text-amber-400">1</span> 回合 · 剩餘時間 <span id="host-timer-display" class="font-number text-emerald-400">08:00</span>
+        </h2>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="hostAiGuessAll()"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">
+          🤖 AI 全部鎖定猜測
         </button>
         <button type="button" onclick="hostSettleRound()"
-          class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-black text-white shadow-lg transition">
-          ⚡ 結算
+          class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-black text-white shadow-lg transition">
+          ⚡ 立即處決結算本回合
         </button>
-        <button type="button" onclick="hostAdvanceToNextRound()"
-          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow-lg transition">
-          ➡️ 下一回合
-        </button>
-        <button type="button" onclick="hostReturnToPreviousRound()"
-          class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-bold text-amber-300 transition">
-          ↩️ 返回上一回合
+        <button type="button" onclick="hostNextRound()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow-lg transition">
+          ➡️ 進入下一回合（重洗花式）
         </button>
       </div>
     </div>
 
-    <!-- 主持監控：10 位玩家完整身份（紅心J/平民）與本回合花式列表 -->
-    <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-zinc-800">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-sm font-bold text-zinc-300">👥 參賽者機密身份（紅心J vs 普通啤牌）與本回合花式</h3>
-        <span class="text-[11px] text-zinc-400">此面板僅主持人可見</span>
-      </div>
-      <div id="host-players-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
-    </div>
-
-    <!-- 輔助測試與重置工具 -->
-    <div class="glass-panel rounded-2xl p-4 border border-zinc-800 flex flex-wrap items-center justify-between gap-3">
-      <div class="text-xs text-zinc-400">
-        💡 流程：第 1 回合確認身份 → 派發花式 (進入按準備) → 全員按準備開始 8 分鐘 → 時間到/主持結束 8 分鐘後選花式 → 主持按「下一回合」清空花式，再按「派發花式」循環。
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="simulateDisconnect()"
-          class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-amber-300 transition">
-          📡 測試斷線暫停
-        </button>
-        <button type="button" onclick="resetEntireGame()"
-          class="px-3 py-2 rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-800/60 text-xs font-bold text-red-300 transition">
-          🔄 重置並重新抽牌開局
-        </button>
-      </div>
-    </div>
-  </main>
-
-  <!-- ================= VIEW 4: AI 測試控台 (AI TEST CONSOLE) ================= -->
-  <main id="view-ai" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
-    <div class="glass-panel rounded-2xl p-5 border border-zinc-800">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-lg font-black text-white">🤖 AI 自動化測試控台</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">模擬 AI 玩家自動按準備、按「已回牢房」以及回答花式（可測試 AI 答對或答錯淘汰）。</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="aiConfirmIdentityAll()"
-            class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white transition">
-            👁️ AI 全部確認身份
-          </button>
-          <button type="button" onclick="aiPressReadyAll()"
-            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition">
-            ✋ AI 全部按準備
-          </button>
-          <button type="button" onclick="aiReturnAndAnswer(true)"
-            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
-            ✅ AI 選花式並全答對
-          </button>
-          <button type="button" onclick="aiReturnAndAnswer(false)"
-            class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white transition">
-            ❌ AI 選花式 (含隨機答錯淘汰)
-          </button>
-        </div>
-      </div>
-      <div id="ai-status-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-    </div>
+    <div id="host-players-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
   </main>
 
   <script>
-    // ================= 1. 多節點非同步 PeerJS 載入器 =================
-    let peerLibPromise = null;
-    function ensurePeerLibraryLoaded() {
-      if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
-      if (peerLibPromise) return peerLibPromise;
-      const cdnUrls = [
-        'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js',
-        'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-        'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
-      ];
-      peerLibPromise = new Promise((resolve) => {
-        let idx = 0;
-        const tryNext = () => {
-          if (typeof window.Peer !== 'undefined') { resolve(true); return; }
-          if (idx >= cdnUrls.length) { resolve(false); return; }
-          const s = document.createElement('script');
-          s.src = cdnUrls[idx++];
-          s.async = true;
-          const timer = setTimeout(() => { s.onerror = null; s.onload = null; tryNext(); }, 3000);
-          s.onload = () => { clearTimeout(timer); resolve(typeof window.Peer !== 'undefined'); };
-          s.onerror = () => { clearTimeout(timer); tryNext(); };
-          document.head.appendChild(s);
-        };
-        tryNext();
-      });
-      return peerLibPromise;
-    }
-    ensurePeerLibraryLoaded();
-
-    // ================= 2. 連線、協作主持與斷線系統常數 =================
+    const SUITS = ['♠', '♥', '♦', '♣'];
     const PEER_PREFIX = 'solitary-cell-v1-';
-    const MAX_HOST_DEVICES = 3; // 1 主機 + 最多 2 協作主持
-    const ROOM_MAX_PLAYERS = 10; // 固定 10 人單人牢房
-    const ROUND_DURATION_SECONDS = 480; // 每回合 8 分鐘 (480 秒)
-    const LOCAL_ROOMS_STORAGE_KEY = 'solitary_cell_active_rooms_v1';
-    const PEER_ICE_CONFIG = {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:global.stun.twilio.com:3478' }
-      ]
-    };
-
-    const SUITS_LIST = ['♠', '♥', '♦', '♣'];
-    const SUIT_NAMES = {
-      '♠': '黑桃 (Spades)',
-      '♥': '紅心 (Hearts)',
-      '♦': '方塊 (Diamonds)',
-      '♣': '梅花 (Clubs)'
-    };
-    const CIVILIAN_CARD_LABELS = ['♠7', '♦9', '♣10', '♠K', '♦6', '♣8', '♠A', '♦Q', '♣9', '♠10'];
-
-    function getPeerConfigForSafari(forceRelay = false) {
-      const base = {
-        iceServers: PEER_ICE_CONFIG.iceServers.slice(),
-        iceCandidatePoolSize: 4
-      };
-      if (forceRelay) base.iceTransportPolicy = 'relay';
-      return base;
-    }
-
     let peerInstance = null;
-    let clientConnection = null;
-    let hostPeerSessions = [];
-    let isLocalFallbackMode = false;
-    let localChannel = null;
-    let localActiveRoomCode = null;
-    let disconnectedPlayersMap = {};
-    let hostTimerInterval = null;
-    let clientTimerInterval = null;
+    let hostConnections = [];
+    let clientConn = null;
+    let bcChannel = null;
 
-    const myPlayerUid = (() => {
-      try {
-        let uid = sessionStorage.getItem('solitary_cell_uid');
-        if (!uid) {
-          uid = 'u_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
-          sessionStorage.setItem('solitary_cell_uid', uid);
-        }
-        return uid;
-      } catch (e) {
-        return 'u_' + Math.random().toString(36).slice(2, 10);
-      }
-    })();
+    const myUid = 'sc_' + Math.random().toString(36).slice(2, 9);
 
-    // ================= 3. 遊戲全域狀態 =================
     let lobbyState = {
       roomCode: '',
-      maxPlayers: ROOM_MAX_PLAYERS,
       isHost: false,
-      isCoHostClient: false,
-      hostName: '',
       joinedPlayers: []
     };
-    // phase: 'confirm_identity' | 'awaiting_deal' | 'ready' | 'timer' | 'cell_judgement' | 'settled' | 'game_over'
+
     let gameState = {
-      roomCode: '8888',
-      hostUid: '',
-      maxPlayers: ROOM_MAX_PLAYERS,
+      roomCode: '',
       round: 1,
-      phase: 'confirm_identity',
-      secondsLeft: ROUND_DURATION_SECONDS,
-      roundNotice: '',
-      winnerSide: null, // null | 'civilians' | 'wolves'
+      phase: 'guessing', // 'guessing' | 'revealed' | 'gameover'
+      secondsLeft: 480,
       players: []
     };
 
-    let roundHistoryStack = [];
-    let isHoldingIdentityCard = false;
-    let isDisconnected = false;
-    let disconnectSecondsLeft = 600;
-    let disconnectInterval = null;
+    let selectedSuitDraft = null;
+    let roundTimerInterval = null;
 
-    // ================= 4. Web Audio 緊張音效 =================
-    let audioCtx = null;
-    let bgmPlaying = false;
-    let bgmTimer = null;
-
-    function ensureAudioCtx() {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) audioCtx = new AudioContextClass();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-    }
-
-    function playChimeSound(freq = 660, duration = 0.16) {
-      try {
-        ensureAudioCtx();
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration + 0.02);
-      } catch (e) {}
-    }
-
-    function playAlarmSound() {
-      try {
-        ensureAudioCtx();
-        if (!audioCtx) return;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.55);
-        gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.58);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.6);
-      } catch (e) {}
-    }
-
-    function toggleBGM() {
-      bgmPlaying = !bgmPlaying;
-      const btn = document.getElementById('btn-bgm-toggle');
-      if (btn) btn.textContent = bgmPlaying ? '🔊 緊張音效：開' : '🔇 緊張音效：關';
-      if (bgmPlaying) {
-        ensureAudioCtx();
-        if (bgmTimer) clearInterval(bgmTimer);
-        bgmTimer = setInterval(() => {
-          if (!bgmPlaying || !audioCtx) return;
-          try {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(82, audioCtx.currentTime);
-            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.24);
-          } catch (e) {}
-        }, 950);
-      } else if (bgmTimer) {
-        clearInterval(bgmTimer);
-        bgmTimer = null;
-      }
-    }
-
-    function showToast(message, type = 'info') {
+    function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
       const colors = {
@@ -857,2093 +397,524 @@
       };
       const el = document.createElement('div');
       el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl transition-all duration-300 ${colors[type] || colors.info}`;
-      el.textContent = message;
+      el.textContent = msg;
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(-6px)';
         setTimeout(() => el.remove(), 300);
-      }, 3600);
+      }, 3200);
     }
 
-    function formatTimeMMSS(totalSec) {
-      const s = Math.max(0, Math.floor(totalSec));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    function formatClock(sec) {
+      const safe = Math.max(0, Math.floor(sec));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function pickRandomSuit() {
-      return SUITS_LIST[Math.floor(Math.random() * SUITS_LIST.length)];
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
     }
 
-    // ================= 5. 本機同步與 P2P 連線基礎設施 =================
-    function readLocalRoomsMap() {
+    function buildInviteUrl(code) {
       try {
-        const raw = localStorage.getItem(LOCAL_ROOMS_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === 'object' ? parsed : {};
-      } catch (e) { return {}; }
-    }
-
-    function writeLocalRoomsMap(map) {
-      try { localStorage.setItem(LOCAL_ROOMS_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
-    }
-
-    function registerLocalRoom(code, hostName) {
-      const map = readLocalRoomsMap();
-      map[code] = { code, maxPlayers: ROOM_MAX_PLAYERS, hostName, updatedAt: Date.now() };
-      writeLocalRoomsMap(map);
-    }
-
-    function unregisterLocalRoom(code) {
-      if (!code) return;
-      const map = readLocalRoomsMap();
-      delete map[code];
-      writeLocalRoomsMap(map);
-    }
-
-    function ensureLocalChannel(code, onMessage) {
-      localActiveRoomCode = code;
-      if (localChannel) {
-        try { localChannel.close(); } catch (e) {}
-        localChannel = null;
-      }
-      if (typeof BroadcastChannel !== 'undefined') {
-        try {
-          localChannel = new BroadcastChannel('solitary_cell_room_' + code);
-          localChannel.onmessage = (ev) => {
-            if (ev && ev.data && typeof onMessage === 'function') onMessage(ev.data);
-          };
-        } catch (e) { localChannel = null; }
-      }
-    }
-
-    function sendLocalChannelMessage(payload) {
-      if (!localActiveRoomCode) return;
-      const enriched = { ...payload, senderUid: payload.senderUid || myPlayerUid, ts: Date.now() };
-      if (localChannel) {
-        try { localChannel.postMessage(enriched); } catch (e) {}
-      }
-      try {
-        localStorage.setItem('solitary_cell_msg_' + localActiveRoomCode, JSON.stringify(enriched));
-      } catch (e) {}
-    }
-
-    function updateConnectionBadge(text, isFallback = false) {
-      const dot = document.getElementById('p2p-status-dot');
-      const label = document.getElementById('p2p-status-text');
-      if (dot) dot.className = isFallback ? 'w-2 h-2 rounded-full bg-amber-400' : 'w-2 h-2 rounded-full bg-emerald-500';
-      if (label) label.textContent = text;
-    }
-
-    function stopAllGameTimers() {
-      if (hostTimerInterval) { clearInterval(hostTimerInterval); hostTimerInterval = null; }
-      if (clientTimerInterval) { clearInterval(clientTimerInterval); clientTimerInterval = null; }
-    }
-
-    function cleanupPeerNetwork() {
-      stopAllGameTimers();
-      disconnectedPlayersMap = {};
-      try {
-        hostPeerSessions.forEach(s => { if (s && s.conn) { try { s.conn.close(); } catch (e) {} } });
-      } catch (e) {}
-      hostPeerSessions = [];
-
-      if (clientConnection) {
-        try { clientConnection.close(); } catch (e) {}
-        clientConnection = null;
-      }
-      if (peerInstance) {
-        try { peerInstance.destroy(); } catch (e) {}
-        peerInstance = null;
-      }
-      if (lobbyState.isHost && !lobbyState.isCoHostClient && lobbyState.roomCode) {
-        unregisterLocalRoom(lobbyState.roomCode);
-      }
-      if (localChannel) {
-        try { localChannel.close(); } catch (e) {}
-        localChannel = null;
-      }
-      localActiveRoomCode = null;
-    }
-
-    function getActiveCoHostCount() {
-      return hostPeerSessions.filter(s => s && s.role === 'cohost' && s.conn && s.conn.open).length;
-    }
-
-    function getFreezeStatePayload() {
-      const entries = Object.values(disconnectedPlayersMap);
-      if (entries.length === 0) return null;
-      const earliest = entries.reduce((min, item) => Math.min(min, item.disconnectedAt), Date.now());
-      const elapsedSec = Math.floor((Date.now() - earliest) / 1000);
-      return {
-        active: true,
-        names: entries.map(e => e.name),
-        secondsLeft: Math.max(0, 600 - elapsedSec)
-      };
-    }
-
-    function broadcastStateToAllClients(statusOverride = null) {
-      if (!lobbyState.isHost || lobbyState.isCoHostClient) return;
-      const lobbyEl = document.getElementById('view-lobby');
-      const isPlaying = statusOverride ? statusOverride === 'playing' : (lobbyEl ? lobbyEl.classList.contains('hidden') : false);
-      const freezeState = getFreezeStatePayload();
-
-      const payload = {
-        type: 'SYNC_STATE',
-        status: statusOverride || (isPlaying ? 'playing' : 'waiting'),
-        roomCode: lobbyState.roomCode,
-        maxPlayers: ROOM_MAX_PLAYERS,
-        hostName: lobbyState.hostName,
-        lobbyPlayers: lobbyState.joinedPlayers,
-        freezeState,
-        gameState: {
-          roomCode: gameState.roomCode,
-          maxPlayers: gameState.maxPlayers,
-          round: gameState.round,
-          phase: gameState.phase,
-          secondsLeft: gameState.secondsLeft,
-          roundNotice: gameState.roundNotice,
-          winnerSide: gameState.winnerSide,
-          players: gameState.players
-        }
-      };
-
-      if (isLocalFallbackMode) {
-        sendLocalChannelMessage(payload);
-        return;
-      }
-
-      hostPeerSessions = hostPeerSessions.filter(s => s && s.conn && s.conn.open);
-      hostPeerSessions.forEach(s => {
-        try { s.conn.send(payload); } catch (err) { console.error('Broadcast error:', err); }
-      });
-    }
-
-    function syncFreezeOverlayFromState(freezeState) {
-      if (freezeState && freezeState.active) {
-        applyGlobalFreezeOverlay(freezeState.names || ['玩家'], freezeState.secondsLeft ?? 600);
-      } else if (isDisconnected) {
-        clearDisconnectState();
-        showToast('✅ 斷線玩家已重新連線，遊戲與計時繼續！', 'success');
-      }
-    }
-
-    function removeParticipantByUid(uid, reasonText = '已離開房間') {
-      if (!uid) return;
-      const lobbyEl = document.getElementById('view-lobby');
-      const isPlaying = lobbyEl ? lobbyEl.classList.contains('hidden') : false;
-
-      const lobbyIdx = lobbyState.joinedPlayers.findIndex(p => p.uid === uid);
-      if (lobbyIdx !== -1 && !isPlaying) {
-        const removed = lobbyState.joinedPlayers[lobbyIdx];
-        lobbyState.joinedPlayers.splice(lobbyIdx, 1);
-        showToast(`🚪 ${removed.name || '玩家'} ${reasonText}`, 'warning');
-        renderWaitingRoom();
-        broadcastStateToAllClients('waiting');
-        return;
-      }
-
-      const gamePlayer = gameState.players.find(p => p.uid === uid);
-      // 只有存活中的真人玩家斷線才會凍結全場；已淘汰的玩家斷線完全不會凍結大家畫面！
-      if (isPlaying && gamePlayer && !gamePlayer.eliminated && !gamePlayer.isAi) {
-        if (!disconnectedPlayersMap[uid]) {
-          disconnectedPlayersMap[uid] = {
-            uid,
-            name: gamePlayer.name,
-            disconnectedAt: Date.now()
-          };
-        }
-        const freezeInfo = getFreezeStatePayload();
-        applyGlobalFreezeOverlay(freezeInfo.names, freezeInfo.secondsLeft);
-        showToast(`📡 ${gamePlayer.name} ${reasonText}！全場已凍結，限 10 分鐘內重連恢復進度`, 'warning');
-        broadcastStateToAllClients('playing');
-      } else if (isPlaying && gamePlayer && gamePlayer.eliminated) {
-        showToast(`👁️ 已淘汰觀眾「${gamePlayer.name}」已離線（不影響進行中的遊戲）`, 'info');
-      }
-    }
-
-    // ================= 6. 核心遊戲邏輯：發牌、長按確認身份、盲花式派發、8分鐘計時、選花式比對、循環 =================
-    function initialize10PlayersCards() {
-      // 隨機抽出 3 個索引作為「紅心J」，其餘 7 個為「普通啤牌」
-      const indices = Array.from({ length: ROOM_MAX_PLAYERS }, (_, i) => i);
-      for (let i = indices.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [indices[i], indices[j]] = [indices[j], indices[i]];
-      }
-      const wolfSet = new Set(indices.slice(0, 3));
-      let civCardIdx = 0;
-
-      gameState.players = lobbyState.joinedPlayers.map((lp, idx) => {
-        const isWolf = wolfSet.has(idx);
-        const cardLabel = isWolf ? '♥ J（紅心J）' : CIVILIAN_CARD_LABELS[civCardIdx++ % CIVILIAN_CARD_LABELS.length];
-        return {
-          id: idx,
-          uid: lp.uid || ('p_' + idx),
-          name: lp.name,
-          isAi: Boolean(lp.isAi),
-          role: isWolf ? 'wolf' : 'civilian',
-          cardLabel,
-          identityConfirmed: false,
-          assignedSuit: null, // 確認身份後由主持人派發本回合花式
-          ready: false,
-          answered: false,
-          selectedSuit: null,
-          lastAnswerCorrect: null,
-          eliminated: false
-        };
-      });
-    }
-
-    function checkAllConfirmedIdentityAndDealSuits() {
-      if (!lobbyState.isHost || lobbyState.isCoHostClient) return;
-      if (gameState.phase !== 'confirm_identity') return;
-
-      const alive = gameState.players.filter(p => !p.eliminated);
-      if (alive.length > 0 && alive.every(p => p.identityConfirmed)) {
-        hostDealSuitsAndEnterReady();
-      }
-    }
-
-    function hostDealSuitsAndEnterReady() {
-      if (sendCoHostAction('DEAL_SUITS_READY')) return;
-      if (isDisconnected) {
-        showToast('連線凍結中，無法派發花式！', 'warning');
-        return;
-      }
-      // 檢查本回合是否已經派發過花式：一旦已派發（進入 ready / timer / cell_judgement / settled），任何人皆不可再修改花式，直到按【下一回合】
-      const alreadyDealt = gameState.players.some(p => !p.eliminated && p.assignedSuit !== null);
-      if (alreadyDealt || (gameState.phase !== 'confirm_identity' && gameState.phase !== 'awaiting_deal')) {
-        showToast('🔒 本回合花式已派發並鎖定，任何人不可再修改！請等到按下【➡️ 下一回合】後再派發新花式', 'error');
-        return;
-      }
-      if (gameState.phase === 'confirm_identity') {
-        const unconfirmed = gameState.players.filter(p => !p.eliminated && !p.identityConfirmed);
-        if (unconfirmed.length > 0) {
-          showToast(`⚠️ 尚有 ${unconfirmed.length} 位玩家未確認身份，請先等待全員確認！`, 'warning');
-          return;
-        }
-      }
-
-      gameState.phase = 'ready';
-      gameState.secondsLeft = ROUND_DURATION_SECONDS;
-      gameState.players.forEach(p => {
-        if (!p.eliminated) {
-          p.identityConfirmed = true;
-          p.assignedSuit = pickRandomSuit(); // 後台隨機派發每人一個花式（玩家本人不知，且鎖定至下一回合）
-          p.ready = false;
-          p.answered = false;
-          p.selectedSuit = null;
-          p.lastAnswerCorrect = null;
-        }
-      });
-      gameState.roundNotice = `🃏 主持人已派發第 ${gameState.round} 回合花式並鎖定！請全體按【準備就緒】開始 8 分鐘計時`;
-      playChimeSound(680, 0.2);
-      showToast(`🃏 已派發第 ${gameState.round} 回合花式並鎖定，等待全員按準備！`, 'info');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    function startHostRoundCountdown() {
-      if (hostTimerInterval) clearInterval(hostTimerInterval);
-      hostTimerInterval = setInterval(() => {
-        if (isDisconnected || gameState.phase !== 'timer') return;
-        gameState.secondsLeft = Math.max(0, gameState.secondsLeft - 1);
-        renderAllViews();
-
-        if (gameState.secondsLeft % 5 === 0 || gameState.secondsLeft <= 10) {
-          broadcastStateToAllClients('playing');
-        }
-
-        if (gameState.secondsLeft <= 0) {
-          clearInterval(hostTimerInterval);
-          hostTimerInterval = null;
-          transitionToCellJudgementPhase();
-        }
-      }, 1000);
-    }
-
-    function ensureClientVisualTimer() {
-      if (clientTimerInterval) clearInterval(clientTimerInterval);
-      clientTimerInterval = setInterval(() => {
-        if (isDisconnected || gameState.phase !== 'timer') return;
-        if (gameState.secondsLeft > 0) {
-          gameState.secondsLeft -= 1;
-          renderAllViews();
-        }
-      }, 1000);
-    }
-
-    function checkAllSurvivorsReadyAndStartTimer() {
-      if (!lobbyState.isHost || lobbyState.isCoHostClient) return;
-      if (gameState.phase !== 'ready') return;
-
-      const alive = gameState.players.filter(p => !p.eliminated);
-      if (alive.length > 0 && alive.every(p => p.ready)) {
-        gameState.phase = 'timer';
-        gameState.secondsLeft = ROUND_DURATION_SECONDS;
-        gameState.roundNotice = `⏰ 全員準備完成！第 ${gameState.round} 回合 8 分鐘計時正式開始！`;
-        playChimeSound(780, 0.25);
-        showToast('⏰ 全員已按準備！8 分鐘倒數正式開始！', 'success');
-        startHostRoundCountdown();
-        renderAllViews();
-        broadcastStateToAllClients('playing');
-      }
-    }
-
-    function transitionToCellJudgementPhase() {
-      gameState.phase = 'cell_judgement';
-      gameState.secondsLeft = 0;
-      gameState.roundNotice = '🔔 8 分鐘時間已結束！請所有存活玩家選擇本回合屬於自己的花式（全員選完後由主持按【結算】）';
-      playAlarmSound();
-      showToast('🔔 8 分鐘已結束！進入選擇花式畫面！', 'warning');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    function checkAllSurvivorsSelectedSuitNotice() {
-      if (!lobbyState.isHost || lobbyState.isCoHostClient) return;
-      if (gameState.phase !== 'cell_judgement') return;
-
-      const alive = gameState.players.filter(p => !p.eliminated);
-      const pending = alive.filter(p => !p.answered);
-
-      if (pending.length === 0 && alive.length > 0) {
-        gameState.roundNotice = `✅ 全體存活玩家 (${alive.length}/${alive.length}) 均已選擇花式！請主持人按【⚡ 結算】揭曉結果`;
-        showToast('✅ 全體存活玩家均已選擇花式，現在可以按【⚡ 結算】了！', 'success');
-      } else {
-        gameState.roundNotice = `⏳ 選擇花式中：已有 ${alive.length - pending.length} / ${alive.length} 人提交，尚有 ${pending.length} 人未選花式`;
-      }
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    function hostSettleRound() {
-      if (sendCoHostAction('SETTLE_ROUND')) return;
-      if (isDisconnected) {
-        showToast('連線凍結中，無法結算！', 'warning');
-        return;
-      }
-      if (gameState.phase === 'settled' || gameState.phase === 'game_over') {
-        showToast('本回合已經結算過了！', 'warning');
-        return;
-      }
-      if (gameState.phase !== 'cell_judgement') {
-        showToast('❌ 尚未進入選擇花式階段，無法結算！', 'error');
-        return;
-      }
-
-      const alive = gameState.players.filter(p => !p.eliminated);
-      const pending = alive.filter(p => !p.answered);
-      if (pending.length > 0) {
-        const missingNames = pending.map(p => p.name).join('、');
-        showToast(`❌ 不可結算！尚有 ${pending.length} 人未選擇花式：${missingNames}`, 'error');
-        return;
-      }
-
-      // 儲存結算前快照，供【返回上一回合】完整還原當回合與之前回合狀態
-      roundHistoryStack.push(JSON.parse(JSON.stringify(gameState)));
-
-      let eliminatedNames = [];
-      gameState.players.forEach(p => {
-        if (p.eliminated) return;
-        const isCorrect = p.selectedSuit === p.assignedSuit;
-        p.lastAnswerCorrect = isCorrect;
-        if (!isCorrect) {
-          p.eliminated = true;
-          eliminatedNames.push(p.name);
-        }
-      });
-
-      const remainingSurvivors = gameState.players.filter(p => !p.eliminated);
-      const aliveWolves = remainingSurvivors.filter(p => p.role === 'wolf');
-      const aliveCivilians = remainingSurvivors.filter(p => p.role === 'civilian');
-
-      if (aliveWolves.length === 0) {
-        gameState.phase = 'game_over';
-        gameState.winnerSide = 'civilians';
-        gameState.roundNotice = '🎉 結算完成：所有【紅心J】已被淘汰！普通啤牌陣營獲得最終勝利！';
-        playChimeSound(920, 0.4);
-      } else if (aliveCivilians.length === 0 || (remainingSurvivors.length <= 2 && aliveWolves.length >= aliveCivilians.length)) {
-        gameState.phase = 'game_over';
-        gameState.winnerSide = 'wolves';
-        gameState.roundNotice = '♥ 結算完成：【紅心J】陣營成功存活並支配牢房，紅心J陣營獲勝！';
-        playAlarmSound();
-      } else {
-        gameState.phase = 'settled';
-        gameState.roundNotice = eliminatedNames.length > 0
-          ? `⚡ 第 ${gameState.round} 回合已結算！本輪淘汰：${eliminatedNames.join('、')}。請按【➡️ 下一回合】`
-          : `⚡ 第 ${gameState.round} 回合已結算！全體存活者皆答對無人淘汰！請按【➡️ 下一回合】`;
-        if (eliminatedNames.length > 0) playAlarmSound();
-        else playChimeSound(840, 0.25);
-      }
-
-      showToast(`⚡ 第 ${gameState.round} 回合結算完成！`, 'success');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    function advanceToNextRoundLoop() {
-      if (gameState.phase === 'game_over') {
-        showToast('🏆 本局已分出最終勝負！若要重開請按「重置並重新抽牌開局」', 'warning');
-        return;
-      }
-      if (gameState.phase !== 'settled') {
-        showToast('❌ 尚未結算本回合！請先確認全員選好花式並按下【⚡ 結算】後再進入下一回合', 'error');
-        return;
-      }
-
-      // 儲存上一回合結算後狀態供返回
-      roundHistoryStack.push(JSON.parse(JSON.stringify(gameState)));
-
-      gameState.round += 1;
-      gameState.phase = 'awaiting_deal';
-      gameState.secondsLeft = ROUND_DURATION_SECONDS;
-      gameState.roundNotice = `🔄 已進入第 ${gameState.round} 回合（上一輪花式已清空），等待主持人按【派發花式 (進入按準備)】`;
-
-      gameState.players.forEach(p => {
-        if (!p.eliminated) {
-          p.assignedSuit = null;
-          p.ready = false;
-          p.answered = false;
-          p.selectedSuit = null;
-          p.lastAnswerCorrect = null;
-        }
-      });
-
-      playChimeSound(620, 0.22);
-      showToast(`🔄 已進入第 ${gameState.round} 回合並清空上一輪花式！請按「派發花式 (進入按準備)」`, 'info');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    function hostReturnToPreviousRound() {
-      if (sendCoHostAction('RETURN_PREV_ROUND')) return;
-      if (isDisconnected) {
-        showToast('連線凍結中，無法操作！', 'warning');
-        return;
-      }
-      if (roundHistoryStack.length === 0) {
-        showToast('沒有上一回合紀錄可返回！', 'warning');
-        return;
-      }
-
-      stopAllGameTimers();
-      const restored = roundHistoryStack.pop();
-      gameState = JSON.parse(JSON.stringify(restored));
-      // 還原至該回合尚未結算前的選擇花式狀態，讓玩家可重新選擇花式並重新結算
-      gameState.phase = 'cell_judgement';
-      gameState.winnerSide = null;
-      gameState.roundNotice = `↩️ 主持人已返回第 ${gameState.round} 回合，請所有存活玩家重新選擇花式！`;
-      gameState.players.forEach(p => {
-        if (!p.eliminated) {
-          p.answered = false;
-          p.selectedSuit = null;
-          p.lastAnswerCorrect = null;
-        }
-      });
-
-      playChimeSound(520, 0.2);
-      showToast(`↩️ 已返回第 ${gameState.round} 回合！淘汰與花式選擇狀態已還原`, 'warning');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    function evaluateRoundCompletionAndNotifyHost() {
-      if (!lobbyState.isHost || lobbyState.isCoHostClient) return;
-      if (gameState.phase !== 'cell_judgement') return;
-
-      const remainingSurvivors = gameState.players.filter(p => !p.eliminated);
-      const pendingSurvivors = remainingSurvivors.filter(p => !p.answered);
-
-      if (pendingSurvivors.length > 0) {
-        return; // 仍有存活玩家尚未選擇花式
-      }
-
-      // 檢查陣營勝負條件
-      const aliveWolves = remainingSurvivors.filter(p => p.role === 'wolf');
-      const aliveCivilians = remainingSurvivors.filter(p => p.role === 'civilian');
-
-      if (aliveWolves.length === 0) {
-        gameState.phase = 'game_over';
-        gameState.winnerSide = 'civilians';
-        gameState.roundNotice = '🎉 所有【紅心J】已被淘汰！普通啤牌陣營獲得最終勝利！';
-        playChimeSound(920, 0.4);
-        renderAllViews();
-        broadcastStateToAllClients('playing');
-        return;
-      }
-
-      if (aliveCivilians.length === 0 || (remainingSurvivors.length <= 2 && aliveWolves.length >= aliveCivilians.length)) {
-        gameState.phase = 'game_over';
-        gameState.winnerSide = 'wolves';
-        gameState.roundNotice = '♥ 【紅心J】陣營成功存活並支配牢房，紅心J陣營獲勝！';
-        playAlarmSound();
-        renderAllViews();
-        broadcastStateToAllClients('playing');
-        return;
-      }
-
-      gameState.roundNotice = `✅ 第 ${gameState.round} 回合全體存活者已完成花式核對！等待主持人按【下一回合】清空花式並準備新一輪`;
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    // ================= 7. 參加者操作（長按防偷窺查看身份、確認身份、按準備、選花式） =================
-    function startHoldRevealIdentity(e) {
-      if (e && e.preventDefault) e.preventDefault();
-      isHoldingIdentityCard = true;
-      updateHoldMaskUI();
-    }
-
-    function stopHoldRevealIdentity() {
-      if (!isHoldingIdentityCard) return;
-      isHoldingIdentityCard = false;
-      updateHoldMaskUI();
-    }
-
-    function updateHoldMaskUI() {
-      const maskView = document.getElementById('hold-mask-view');
-      const revealedView = document.getElementById('hold-revealed-view');
-      const box = document.getElementById('hold-reveal-card-box');
-      if (!maskView || !revealedView || !box) return;
-
-      if (isHoldingIdentityCard) {
-        maskView.classList.add('hidden');
-        revealedView.classList.remove('hidden');
-        box.classList.remove('border-dashed');
-        box.classList.add('border-solid', 'bg-zinc-900');
-      } else {
-        maskView.classList.remove('hidden');
-        revealedView.classList.add('hidden');
-        box.classList.add('border-dashed');
-        box.classList.remove('border-solid', 'bg-zinc-900');
-      }
-    }
-
-    function getMyPlayerObject() {
-      if (!Array.isArray(gameState.players) || gameState.players.length === 0) return null;
-      const matched = gameState.players.find(p => p.uid === myPlayerUid);
-      if (matched) return matched;
-      return gameState.players.find(p => !p.isAi) || gameState.players[0];
-    }
-
-    function sendParticipantEventToHost(actionType, extra = {}) {
-      const me = getMyPlayerObject();
-      if (!me) return;
-      const payload = {
-        type: 'PARTICIPANT_EVENT',
-        action: actionType,
-        uid: myPlayerUid,
-        playerId: me.id,
-        name: me.name,
-        ...extra
-      };
-      if (lobbyState.isHost && !lobbyState.isCoHostClient) {
-        processParticipantEventOnHost(payload);
-      } else if (clientConnection && clientConnection.open) {
-        try { clientConnection.send(payload); } catch (e) { console.error(e); }
-      }
-    }
-
-    function processParticipantEventOnHost(data) {
-      const gp = gameState.players.find(p => p.uid === data.uid || p.id === data.playerId);
-      if (!gp) return;
-
-      if (data.action === 'RENAME') {
-        if (typeof data.name === 'string' && data.name.trim()) {
-          gp.name = data.name.trim();
-        }
-        renderAllViews();
-        broadcastStateToAllClients('playing');
-        return;
-      }
-
-      if (gp.eliminated) return;
-
-      if (data.action === 'CONFIRM_ID' && gameState.phase === 'confirm_identity') {
-        gp.identityConfirmed = true;
-        playChimeSound(540, 0.12);
-        renderAllViews();
-        broadcastStateToAllClients('playing');
-        checkAllConfirmedIdentityAndDealSuits();
-        return;
-      }
-
-      if (data.action === 'READY' && gameState.phase === 'ready') {
-        gp.ready = true;
-        playChimeSound(580, 0.12);
-        renderAllViews();
-        broadcastStateToAllClients('playing');
-        checkAllSurvivorsReadyAndStartTimer();
-        return;
-      }
-
-      if (data.action === 'SUBMIT_SUIT' && gameState.phase === 'cell_judgement' && !gp.answered) {
-        const chosen = data.selectedSuit;
-        gp.answered = true;
-        gp.selectedSuit = chosen;
-        playChimeSound(640, 0.12);
-        renderAllViews();
-        broadcastStateToAllClients('playing');
-        checkAllSurvivorsSelectedSuitNotice();
-      }
-    }
-
-    function updatePlayerName(newName) {
-      const me = getMyPlayerObject();
-      if (!me) return;
-      const trimmed = (newName || '').trim();
-      if (!trimmed) return;
-      me.name = trimmed;
-      renderAllViews();
-      sendParticipantEventToHost('RENAME', { name: trimmed });
-    }
-
-    function playerConfirmIdentity() {
-      if (isDisconnected) { showToast('連線凍結中，請等待重連！', 'warning'); return; }
-      const me = getMyPlayerObject();
-      if (!me || me.eliminated || gameState.phase !== 'confirm_identity' || me.identityConfirmed) return;
-      me.identityConfirmed = true;
-      renderAllViews();
-      sendParticipantEventToHost('CONFIRM_ID');
-    }
-
-    function playerPressReady() {
-      if (isDisconnected) { showToast('連線凍結中，請等待重連！', 'warning'); return; }
-      const me = getMyPlayerObject();
-      if (!me || me.eliminated || gameState.phase !== 'ready' || me.ready) return;
-      me.ready = true;
-      renderAllViews();
-      sendParticipantEventToHost('READY');
-    }
-
-    function playerSubmitSuitAnswer(chosenSuit) {
-      if (isDisconnected) { showToast('連線凍結中，請等待重連！', 'warning'); return; }
-      const me = getMyPlayerObject();
-      if (!me || me.eliminated || gameState.phase !== 'cell_judgement' || me.answered) return;
-
-      me.answered = true;
-      me.selectedSuit = chosenSuit;
-      playChimeSound(640, 0.14);
-
-      renderAllViews();
-      sendParticipantEventToHost('SUBMIT_SUIT', { selectedSuit: chosenSuit });
-    }
-
-    // ================= 8. 主持後台與 AI 測試控制 =================
-    function sendCoHostAction(actionName, extraData = {}) {
-      if (!lobbyState.isHost || !lobbyState.isCoHostClient) return false;
-      if (clientConnection && clientConnection.open) {
-        clientConnection.send({ type: 'HOST_REMOTE_ACTION', action: actionName, ...extraData });
-      } else {
-        showToast('與主機連線已中斷，無法同步操作！', 'error');
-      }
-      return true;
-    }
-
-    function hostForceAllReady() {
-      if (sendCoHostAction('FORCE_ALL_READY')) return;
-      if (gameState.phase === 'confirm_identity') {
-        hostDealSuitsAndEnterReady();
-      }
-      if (gameState.phase !== 'ready') {
-        showToast('目前不在準備階段！', 'warning');
-        return;
-      }
-      gameState.players.forEach(p => { if (!p.eliminated) p.ready = true; });
-      checkAllSurvivorsReadyAndStartTimer();
-    }
-
-    function hostFinishTimerNow() {
-      if (sendCoHostAction('FINISH_TIMER_NOW')) return;
-      if (gameState.phase !== 'timer') {
-        showToast('目前不在 8 分鐘計時階段！', 'warning');
-        return;
-      }
-      if (hostTimerInterval) { clearInterval(hostTimerInterval); hostTimerInterval = null; }
-      transitionToCellJudgementPhase();
-    }
-
-    function hostAdvanceToNextRound() {
-      if (sendCoHostAction('ADVANCE_NEXT_ROUND')) return;
-      if (hostTimerInterval) { clearInterval(hostTimerInterval); hostTimerInterval = null; }
-      advanceToNextRoundLoop();
-    }
-
-    function resetEntireGame() {
-      if (sendCoHostAction('RESET_GAME')) return;
-      stopAllGameTimers();
-      roundHistoryStack = [];
-      gameState.round = 1;
-      gameState.phase = 'confirm_identity';
-      gameState.secondsLeft = ROUND_DURATION_SECONDS;
-      gameState.winnerSide = null;
-      gameState.roundNotice = '🔄 主持人已重置全場！請所有玩家長按螢幕確認第 1 回合身份';
-      initialize10PlayersCards();
-      showToast('🔄 已重新隨機抽出 3 隻紅心J 與 7 張普通啤牌！', 'success');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-    }
-
-    function aiConfirmIdentityAll() {
-      if (sendCoHostAction('AI_CONFIRM_ID_ALL')) return;
-      if (gameState.phase !== 'confirm_identity') {
-        showToast('目前非第 1 回合確認身份階段！', 'warning');
-        return;
-      }
-      let cnt = 0;
-      gameState.players.forEach(p => {
-        if (p.isAi && !p.eliminated && !p.identityConfirmed) {
-          p.identityConfirmed = true;
-          cnt++;
-        }
-      });
-      if (cnt > 0) showToast(`🤖 已讓 ${cnt} 位 AI 確認身份！`, 'info');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-      checkAllConfirmedIdentityAndDealSuits();
-    }
-
-    function aiPressReadyAll() {
-      if (sendCoHostAction('AI_READY_ALL')) return;
-      if (gameState.phase !== 'ready') {
-        showToast('目前非準備階段！', 'warning');
-        return;
-      }
-      let cnt = 0;
-      gameState.players.forEach(p => {
-        if (p.isAi && !p.eliminated && !p.ready) {
-          p.ready = true;
-          cnt++;
-        }
-      });
-      if (cnt > 0) showToast(`🤖 已讓 ${cnt} 位 AI 按下準備！`, 'info');
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-      checkAllSurvivorsReadyAndStartTimer();
-    }
-
-    function aiReturnAndAnswer(allCorrect = true) {
-      if (sendCoHostAction('AI_ANSWER', { allCorrect })) return;
-      if (gameState.phase !== 'cell_judgement') {
-        showToast('請先等 8 分鐘結束（或按「結束 8 分鐘」）進入選擇花式階段！', 'warning');
-        return;
-      }
-      let acted = 0;
-      gameState.players.forEach(p => {
-        if (p.isAi && !p.eliminated && !p.answered) {
-          p.answered = true;
-          if (allCorrect) {
-            p.selectedSuit = p.assignedSuit;
-          } else {
-            const wrongSuits = SUITS_LIST.filter(s => s !== p.assignedSuit);
-            const pickWrong = Math.random() < 0.5;
-            p.selectedSuit = pickWrong ? wrongSuits[Math.floor(Math.random() * wrongSuits.length)] : p.assignedSuit;
-          }
-          acted++;
-        }
-      });
-      if (acted > 0) {
-        showToast(`🤖 ${acted} 位 AI 已提交花式選擇！全員選完後請按【⚡ 結算】`, 'info');
-      }
-      renderAllViews();
-      broadcastStateToAllClients('playing');
-      checkAllSurvivorsSelectedSuitNotice();
-    }
-
-    // ================= 9. 主機與客戶端網路訊息處理 =================
-    function handleHostIncomingMessage(session, data) {
-      if (!data || !data.type) return;
-
-      if (data.type === 'COHOST_JOIN_REQUEST') {
-        if (getActiveCoHostCount() >= MAX_HOST_DEVICES - 1) {
-          session.conn.send({ type: 'JOIN_REJECTED', reason: `主持裝置已達上限（最多 ${MAX_HOST_DEVICES} 部）！` });
-          return;
-        }
-        session.role = 'cohost';
-        session.uid = data.uid || ('cohost_' + Date.now());
-        session.name = (data.name || '協作主持').trim();
-
-        const lobbyEl = document.getElementById('view-lobby');
-        const isPlaying = lobbyEl ? lobbyEl.classList.contains('hidden') : false;
-
-        session.conn.send({
-          type: 'COHOST_ACCEPTED',
-          status: isPlaying ? 'playing' : 'waiting',
-          roomCode: lobbyState.roomCode,
-          maxPlayers: ROOM_MAX_PLAYERS,
-          hostName: lobbyState.hostName,
-          lobbyPlayers: lobbyState.joinedPlayers,
-          freezeState: getFreezeStatePayload(),
-          gameState: isPlaying ? gameState : null
-        });
-        showToast(`🎙️ 協作主持「${session.name}」已進入房間`, 'success');
-        return;
-      }
-
-      if (data.type === 'HOST_REMOTE_ACTION') {
-        const act = data.action;
-        if (act === 'FILL_AI_LOBBY') fillRemainingWithAi();
-        else if (act === 'START_GAME') startGameFromLobby();
-        else if (act === 'DEAL_SUITS_READY') hostDealSuitsAndEnterReady();
-        else if (act === 'FORCE_ALL_READY') hostForceAllReady();
-        else if (act === 'FINISH_TIMER_NOW') hostFinishTimerNow();
-        else if (act === 'SETTLE_ROUND') hostSettleRound();
-        else if (act === 'ADVANCE_NEXT_ROUND') hostAdvanceToNextRound();
-        else if (act === 'RETURN_PREV_ROUND') hostReturnToPreviousRound();
-        else if (act === 'RESET_GAME') resetEntireGame();
-        else if (act === 'AI_CONFIRM_ID_ALL') aiConfirmIdentityAll();
-        else if (act === 'AI_READY_ALL') aiPressReadyAll();
-        else if (act === 'AI_ANSWER') aiReturnAndAnswer(Boolean(data.allCorrect));
-        else if (act === 'SIMULATE_DISCONNECT') simulateDisconnect();
-        else if (act === 'RETURN_LOBBY') returnToLobby();
-        return;
-      }
-
-      if (data.type === 'LOBBY_RENAME') {
-        const idx = lobbyState.joinedPlayers.findIndex(p => p.uid === data.uid);
-        if (idx !== -1 && data.name && data.name.trim()) {
-          lobbyState.joinedPlayers[idx].name = data.name.trim();
-          renderWaitingRoom();
-          broadcastStateToAllClients('waiting');
-        }
-        return;
-      }
-
-      if (data.type === 'JOIN_REQUEST') {
-        const lobbyEl = document.getElementById('view-lobby');
-        const isPlaying = lobbyEl ? lobbyEl.classList.contains('hidden') : false;
-        const incomingUid = data.uid || ('p_' + Date.now());
-        const incomingName = (data.name || '參賽者').trim();
-
-        session.role = 'participant';
-        session.uid = incomingUid;
-        session.name = incomingName;
-
-        if (!isPlaying) {
-          const existingIdx = lobbyState.joinedPlayers.findIndex(p => p.uid === incomingUid);
-          if (existingIdx !== -1) {
-            lobbyState.joinedPlayers[existingIdx].name = incomingName;
-          } else if (lobbyState.joinedPlayers.length >= ROOM_MAX_PLAYERS) {
-            session.conn.send({ type: 'JOIN_REJECTED', reason: `房間人數已滿（上限 ${ROOM_MAX_PLAYERS} 人）！` });
-            return;
-          } else {
-            lobbyState.joinedPlayers.push({ uid: incomingUid, name: incomingName, isAi: false, isHost: false });
-            showToast(`🚪 ${incomingName} 已加入房間 (${lobbyState.joinedPlayers.length}/${ROOM_MAX_PLAYERS})`, 'success');
-          }
-          renderWaitingRoom();
-          broadcastStateToAllClients('waiting');
-        } else {
-          // 斷線玩家重連恢復
-          let existingPlayer = gameState.players.find(p => p.uid === incomingUid);
-          if (!existingPlayer) {
-            existingPlayer = gameState.players.find(p => !p.isAi && disconnectedPlayersMap[p.uid] && p.name.toLowerCase() === incomingName.toLowerCase());
-          }
-          if (!existingPlayer) {
-            existingPlayer = gameState.players.find(p => !p.isAi && p.name.toLowerCase() === incomingName.toLowerCase());
-          }
-
-          if (existingPlayer) {
-            const oldUid = existingPlayer.uid;
-            existingPlayer.uid = incomingUid;
-            existingPlayer.name = incomingName;
-            session.uid = incomingUid;
-
-            delete disconnectedPlayersMap[oldUid];
-            delete disconnectedPlayersMap[incomingUid];
-            Object.keys(disconnectedPlayersMap).forEach(k => {
-              if (disconnectedPlayersMap[k] && disconnectedPlayersMap[k].name.toLowerCase() === incomingName.toLowerCase()) {
-                delete disconnectedPlayersMap[k];
-              }
-            });
-
-            const remainingFreeze = getFreezeStatePayload();
-            if (!remainingFreeze) {
-              clearDisconnectState();
-              showToast(`🔄 ${incomingName} 已在限時內重連並恢復進度，全場解除凍結！`, 'success');
-            } else {
-              applyGlobalFreezeOverlay(remainingFreeze.names, remainingFreeze.secondsLeft);
-              showToast(`🔄 ${incomingName} 已重新連線！仍在等待：${remainingFreeze.names.join('、')}`, 'info');
-            }
-          } else {
-            session.conn.send({ type: 'JOIN_REJECTED', reason: '遊戲已開始，僅限原斷線玩家重新連線！' });
-            return;
-          }
-
-          renderAllViews();
-          broadcastStateToAllClients('playing');
-        }
-        return;
-      }
-
-      if (data.type === 'PARTICIPANT_EVENT') {
-        processParticipantEventOnHost(data);
-        return;
-      }
-
-      if (data.type === 'LEAVE_LOBBY') {
-        removeParticipantByUid(data.uid || session.uid, '已主動離開房間');
-      }
-    }
-
-    function handleClientIncomingMessage(data) {
-      if (!data || !data.type) return;
-
-      if (data.type === 'JOIN_REJECTED') {
-        showToast(data.reason || '無法加入房間', 'error');
-        cleanupPeerNetwork();
-        const joinBtn = document.getElementById('btn-confirm-join');
-        if (joinBtn) {
-          joinBtn.disabled = false;
-          joinBtn.textContent = '連線並加入房間 →';
-        }
-        return;
-      }
-
-      if (data.type === 'COHOST_ACCEPTED') {
-        lobbyState.roomCode = data.roomCode;
-        lobbyState.hostName = data.hostName;
-        lobbyState.isHost = true;
-        lobbyState.isCoHostClient = true;
-        lobbyState.joinedPlayers = data.lobbyPlayers || [];
-        syncFreezeOverlayFromState(data.freezeState);
-        if (data.status === 'playing' && data.gameState) {
-          applyCoHostGameState(data.gameState);
-        } else {
-          document.getElementById('lobby-step-join').classList.add('hidden');
-          document.getElementById('lobby-step-waiting').classList.remove('hidden');
-          renderWaitingRoom();
-        }
-        return;
-      }
-
-      if (data.type === 'SYNC_STATE') {
-        if (data.status === 'closed') {
-          showToast('主持人已關閉房間，全員返回大廳', 'warning');
-          cleanupPeerNetwork();
-          clearDisconnectState();
-          document.getElementById('game-main-header').classList.add('hidden');
-          ['view-player', 'view-projector', 'view-host', 'view-ai'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.classList.add('hidden');
-          });
-          document.getElementById('view-lobby').classList.remove('hidden');
-          backToLobbySelect();
-          return;
-        }
-
-        lobbyState.roomCode = data.roomCode;
-        lobbyState.hostName = data.hostName;
-        lobbyState.joinedPlayers = data.lobbyPlayers || [];
-        syncFreezeOverlayFromState(data.freezeState);
-
-        if (data.status === 'waiting') {
-          document.getElementById('lobby-step-select').classList.add('hidden');
-          document.getElementById('lobby-step-join').classList.add('hidden');
-          document.getElementById('lobby-step-waiting').classList.remove('hidden');
-          renderWaitingRoom();
-        } else if (data.status === 'playing' && data.gameState) {
-          const lobbyEl = document.getElementById('view-lobby');
-          const isCurrentlyInLobby = lobbyEl ? !lobbyEl.classList.contains('hidden') : false;
-
-          if (isCurrentlyInLobby) {
-            if (lobbyState.isHost) {
-              applyCoHostGameState(data.gameState);
-            } else {
-              enterPlayingViewAsParticipant(data.gameState);
-            }
-            return;
-          }
-
-          gameState = { ...gameState, ...data.gameState };
-          if (gameState.phase === 'timer') ensureClientVisualTimer();
-          renderAllViews();
-        }
-      }
-    }
-
-    function applyCoHostGameState(remoteGameState) {
-      gameState = { ...gameState, ...remoteGameState };
-      document.getElementById('header-room-code').textContent = gameState.roomCode;
-      document.getElementById('nav-btn-player').style.display = 'none';
-      document.getElementById('nav-btn-projector').style.display = 'inline-block';
-      document.getElementById('nav-btn-host').style.display = 'inline-block';
-      document.getElementById('nav-btn-ai').style.display = 'inline-block';
-      document.getElementById('view-lobby').classList.add('hidden');
-      document.getElementById('game-main-header').classList.remove('hidden');
-      if (gameState.phase === 'timer') ensureClientVisualTimer();
-      switchMainView('host');
-    }
-
-    function enterPlayingViewAsParticipant(remoteGameState) {
-      gameState = { ...gameState, ...remoteGameState };
-      document.getElementById('header-room-code').textContent = gameState.roomCode;
-      document.getElementById('nav-btn-player').style.display = 'inline-block';
-      document.getElementById('nav-btn-projector').style.display = 'none';
-      document.getElementById('nav-btn-host').style.display = 'none';
-      document.getElementById('nav-btn-ai').style.display = 'none';
-
-      const myObj = getMyPlayerObject();
-      if (myObj) document.getElementById('player-name-input').value = myObj.name;
-
-      document.getElementById('view-lobby').classList.add('hidden');
-      document.getElementById('game-main-header').classList.remove('hidden');
-      if (gameState.phase === 'timer') ensureClientVisualTimer();
-      switchMainView('player');
-      showToast(`遊戲開始！已進入 10 人單人牢房 [${gameState.roomCode}]`, 'success');
-    }
-
-    // ================= 10. 大廳操作與房間建立 =================
-    function buildRoomShareUrl(code) {
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('request_room', code);
-        url.searchParams.delete('room');
-        return url.toString();
+        const u = new URL(window.location.href);
+        u.searchParams.set('request_room', code);
+        return u.toString();
       } catch (e) {
         return `${window.location.origin}${window.location.pathname}?request_room=${encodeURIComponent(code)}`;
       }
     }
 
     function copyRoomInviteLink() {
-      const input = document.getElementById('shareable-room-url-input');
-      const link = input ? input.value : buildRoomShareUrl(lobbyState.roomCode);
-      if (input) { input.select(); input.setSelectionRange(0, 99999); }
-      try {
-        document.execCommand('copy');
-        showToast('📋 已複製專屬邀請連結！傳送給其他玩家即可直接加入', 'success');
-      } catch (e) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(link).then(() => showToast('📋 已複製專屬邀請連結！', 'success')).catch(() => {});
-        }
-      }
-    }
-
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let result = '';
-      for (let i = 0; i < 4; i++) result += chars.charAt(Math.floor(Math.random() * chars.length));
-      return result;
+      const inp = document.getElementById('shareable-room-url-input');
+      if (!inp) return;
+      inp.select();
+      inp.setSelectionRange(0, 99999);
+      try { document.execCommand('copy'); } catch (e) {}
+      showToast('📋 已複製專屬邀請連結！', 'success');
     }
 
     function backToLobbySelect() {
       document.getElementById('lobby-step-join').classList.add('hidden');
-      document.getElementById('lobby-step-create').classList.add('hidden');
       document.getElementById('lobby-step-waiting').classList.add('hidden');
       document.getElementById('lobby-step-select').classList.remove('hidden');
     }
 
     function showJoinRoomForm() {
-      const codeInputEl = document.getElementById('join-room-code-input');
-      document.getElementById('join-form-title').textContent = '🚪 加入現有房間';
-      document.getElementById('join-code-label').textContent = '輸入 4 位數房間代碼（額外主持裝置可加 -HOST）';
-      document.getElementById('join-code-helper').textContent = '一般參賽者請輸入主持人提供的 4 位數房間代碼。';
-      if (codeInputEl) { codeInputEl.dataset.forceCoHost = ''; codeInputEl.placeholder = '例如：8492 或 8492-HOST'; }
       document.getElementById('lobby-step-select').classList.add('hidden');
-      document.getElementById('lobby-step-create').classList.add('hidden');
       document.getElementById('lobby-step-waiting').classList.add('hidden');
       document.getElementById('lobby-step-join').classList.remove('hidden');
-      if (codeInputEl) codeInputEl.focus();
-    }
-
-    function openCoHostJoinForm() {
-      const codeInputEl = document.getElementById('join-room-code-input');
-      document.getElementById('join-form-title').textContent = '🎙️ 協作主持進入後台（最多 2 人）';
-      document.getElementById('join-code-label').textContent = '輸入主持人的 4 位數房間代碼';
-      document.getElementById('join-code-helper').textContent = '驗證房號後將直接進入主持控台，所有操作即時同步全場。';
-      if (codeInputEl) { codeInputEl.dataset.forceCoHost = '1'; codeInputEl.placeholder = '輸入 4 位數房號...'; }
-      document.getElementById('lobby-step-select').classList.add('hidden');
-      document.getElementById('lobby-step-create').classList.add('hidden');
-      document.getElementById('lobby-step-waiting').classList.add('hidden');
-      document.getElementById('lobby-step-join').classList.remove('hidden');
-      if (codeInputEl) codeInputEl.focus();
     }
 
     function quickJoinDetectedRoom() {
-      const detectedCode = (document.getElementById('url-detected-code')?.textContent || '').trim();
-      const codeInput = document.getElementById('join-room-code-input');
-      if (codeInput && detectedCode && detectedCode !== '----') {
-        codeInput.value = detectedCode;
-        codeInput.dataset.forceCoHost = '';
+      const code = (document.getElementById('url-detected-code')?.textContent || '').trim();
+      if (code && code !== '----') {
+        document.getElementById('join-room-code-input').value = code;
       }
       confirmJoinRoom();
     }
 
-    function showCreateRoomForm() {
-      document.getElementById('lobby-step-select').classList.add('hidden');
-      document.getElementById('lobby-step-join').classList.add('hidden');
-      document.getElementById('lobby-step-waiting').classList.add('hidden');
-      document.getElementById('lobby-step-create').classList.remove('hidden');
+    function setupBroadcast(code) {
+      if (bcChannel) { try { bcChannel.close(); } catch (e) {} }
+      if (typeof BroadcastChannel !== 'undefined') {
+        bcChannel = new BroadcastChannel('sc_bc_' + code);
+        bcChannel.onmessage = (ev) => {
+          if (!ev || !ev.data) return;
+          if (ev.data.type === 'JOIN' && lobbyState.isHost) {
+            addPlayerToLobby(ev.data.uid, ev.data.name, false);
+          } else if (ev.data.type === 'GUESS' && lobbyState.isHost) {
+            applyRemoteGuess(ev.data.uid, ev.data.guess, ev.data.locked);
+          } else if (ev.data.type === 'SYNC' && !lobbyState.isHost) {
+            handleRemoteSync(ev.data);
+          }
+        };
+      }
+    }
+
+    function broadcastSync(status = 'waiting') {
+      if (!lobbyState.isHost) return;
+      const payload = {
+        type: 'SYNC',
+        status,
+        roomCode: lobbyState.roomCode,
+        joinedPlayers: lobbyState.joinedPlayers,
+        gameState
+      };
+      if (bcChannel) { try { bcChannel.postMessage(payload); } catch (e) {} }
+      hostConnections = hostConnections.filter(c => c && c.open);
+      hostConnections.forEach(c => { try { c.send(payload); } catch (e) {} });
+    }
+
+    function addPlayerToLobby(uid, name, isAi) {
+      if (lobbyState.joinedPlayers.some(p => p.uid === uid)) return;
+      if (lobbyState.joinedPlayers.length >= 10) return;
+      lobbyState.joinedPlayers.push({ uid, name, isAi });
+      renderWaitingRoom();
+      broadcastSync('waiting');
     }
 
     function confirmCreateRoom() {
-      cleanupPeerNetwork();
-      const pName = document.getElementById('lobby-player-name').value.trim() || '主持人';
       const code = generateRoomCode();
-      const peerId = PEER_PREFIX + code;
-
+      const hostName = document.getElementById('lobby-player-name').value.trim() || '獄長';
       lobbyState.roomCode = code;
-      lobbyState.maxPlayers = ROOM_MAX_PLAYERS;
       lobbyState.isHost = true;
-      lobbyState.isCoHostClient = false;
-      lobbyState.hostName = pName;
       lobbyState.joinedPlayers = [];
-      hostPeerSessions = [];
 
-      registerLocalRoom(code, pName);
-      ensureLocalChannel(code, (msg) => {
-        if (!msg || !msg.type || msg.senderUid === myPlayerUid) return;
-        const virtualSession = {
-          conn: {
-            open: true,
-            send: (outData) => sendLocalChannelMessage({ ...outData, targetUid: msg.uid, senderUid: myPlayerUid })
-          },
-          role: 'participant',
-          uid: msg.uid || null,
-          name: msg.name || ''
-        };
-        handleHostIncomingMessage(virtualSession, msg);
-      });
-
+      setupBroadcast(code);
       try {
-        const shareUrl = buildRoomShareUrl(code);
-        window.history.replaceState({}, '', shareUrl);
-        const linkInput = document.getElementById('shareable-room-url-input');
-        if (linkInput) linkInput.value = shareUrl;
+        const url = buildInviteUrl(code);
+        window.history.replaceState({}, '', url);
+        document.getElementById('shareable-room-url-input').value = url;
       } catch (e) {}
 
+      if (typeof Peer !== 'undefined') {
+        try {
+          peerInstance = new Peer(PEER_PREFIX + code, { debug: 0 });
+          peerInstance.on('connection', (conn) => {
+            hostConnections.push(conn);
+            conn.on('open', () => broadcastSync('waiting'));
+            conn.on('data', (msg) => {
+              if (!msg) return;
+              if (msg.type === 'JOIN') addPlayerToLobby(msg.uid, msg.name, false);
+              if (msg.type === 'GUESS') applyRemoteGuess(msg.uid, msg.guess, msg.locked);
+            });
+          });
+        } catch (e) {}
+      }
+
       document.getElementById('lobby-step-select').classList.add('hidden');
-      document.getElementById('lobby-step-join').classList.add('hidden');
-      document.getElementById('lobby-step-create').classList.add('hidden');
       document.getElementById('lobby-step-waiting').classList.remove('hidden');
       renderWaitingRoom();
-      updateConnectionBadge('⏳ 房間已開啟，正在背景連接跨手機 P2P 節點...', true);
-      showToast(`✅ 10 人房間 [${code}] 已建立！`, 'success');
-
-      ensurePeerLibraryLoaded().then((loaded) => {
-        if (!loaded || typeof Peer === 'undefined' || lobbyState.roomCode !== code) {
-          isLocalFallbackMode = true;
-          updateConnectionBadge('已切換至本機同源同步模式（跨手機節點暫不可用）', true);
-          return;
-        }
-
-        let fallbackTriggered = false;
-        const safeFallbackOnce = () => {
-          if (fallbackTriggered || lobbyState.roomCode !== code) return;
-          fallbackTriggered = true;
-          isLocalFallbackMode = true;
-          updateConnectionBadge('本機同源同步模式已就緒（沙盒/防火牆備援）', true);
-        };
-
-        try {
-          peerInstance = new Peer(peerId, { debug: 0, config: PEER_ICE_CONFIG });
-        } catch (err) {
-          safeFallbackOnce();
-          return;
-        }
-
-        const initTimer = setTimeout(() => {
-          if (!peerInstance || !peerInstance.open) safeFallbackOnce();
-        }, 5000);
-
-        peerInstance.on('open', () => {
-          if (fallbackTriggered || lobbyState.roomCode !== code) return;
-          clearTimeout(initTimer);
-          isLocalFallbackMode = false;
-          updateConnectionBadge(`✅ 跨手機 P2P 直連已上線（房號 #${code} 可供其他手機加入）`, false);
-        });
-
-        peerInstance.on('connection', (conn) => {
-          const session = { conn, role: 'participant', uid: null, name: '' };
-          hostPeerSessions.push(session);
-
-          conn.on('data', (data) => handleHostIncomingMessage(session, data));
-
-          const handleDisconnect = () => {
-            const boundUid = session.uid;
-            const role = session.role;
-            hostPeerSessions = hostPeerSessions.filter(s => s.conn !== conn);
-            if (role === 'cohost') {
-              showToast(`👑 協作主持「${session.name || '副主持'}」已斷線`, 'info');
-            } else if (boundUid) {
-              removeParticipantByUid(boundUid, '已斷線離開房間');
-            }
-          };
-
-          conn.on('close', handleDisconnect);
-          conn.on('error', handleDisconnect);
-        });
-
-        peerInstance.on('error', (err) => {
-          clearTimeout(initTimer);
-          if (err && err.type === 'unavailable-id' && !fallbackTriggered) {
-            confirmCreateRoom();
-            return;
-          }
-          safeFallbackOnce();
-        });
-      });
+      showToast(`👑 已建立房間 [${code}]（主持名稱：${hostName}）`, 'success');
     }
 
     function confirmJoinRoom() {
-      const codeInputEl = document.getElementById('join-room-code-input');
-      const rawInput = codeInputEl ? codeInputEl.value.trim().toUpperCase() : '';
-      const forceCoHost = codeInputEl && codeInputEl.dataset.forceCoHost === '1';
-      if (codeInputEl) codeInputEl.dataset.forceCoHost = '';
-
-      const isHostModeCode = forceCoHost || rawInput.endsWith('-HOST') || rawInput.endsWith('HOST');
-      const codeInput = rawInput.replace(/-?HOST$/i, '').trim();
-
-      if (codeInput.length < 4) {
-        showToast('請輸入完整的 4 位數房間代碼！', 'error');
+      const code = (document.getElementById('join-room-code-input')?.value || '').trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('請輸入 4 位數房間代碼！', 'error');
         return;
       }
+      const myName = document.getElementById('lobby-player-name').value.trim() || '囚犯';
+      lobbyState.roomCode = code;
+      lobbyState.isHost = false;
+      setupBroadcast(code);
 
-      const btn = document.getElementById('btn-confirm-join');
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = `⏳ 正在連線至房間 [${codeInput}]...`;
+      if (bcChannel) {
+        bcChannel.postMessage({ type: 'JOIN', uid: myUid, name: myName });
       }
 
-      cleanupPeerNetwork();
-      const pName = document.getElementById('lobby-player-name').value.trim() || (isHostModeCode ? '協作主持' : '玩家_' + Math.floor(10 + Math.random() * 89));
-      const targetPeerId = PEER_PREFIX + codeInput;
-
-      const tryLocalFallbackJoin = () => {
-        const roomsMap = readLocalRoomsMap();
-        const localRoom = roomsMap[codeInput];
-        if (!localRoom) {
-          if (btn) { btn.disabled = false; btn.textContent = '連線並加入房間 →'; }
-          showToast(`找不到房間 [${codeInput}] 或主持人尚未開房！`, 'error');
-          cleanupPeerNetwork();
-          return;
-        }
-
-        isLocalFallbackMode = true;
-        lobbyState.roomCode = codeInput;
-        lobbyState.isHost = isHostModeCode;
-        lobbyState.isCoHostClient = isHostModeCode;
-
-        try { window.history.replaceState({}, '', buildRoomShareUrl(codeInput)); } catch (e) {}
-
-        ensureLocalChannel(codeInput, (msg) => {
-          if (!msg || !msg.type) return;
-          if (msg.targetUid && msg.targetUid !== myPlayerUid) return;
-          if (msg.senderUid === myPlayerUid) return;
-          handleClientIncomingMessage(msg);
-        });
-
-        clientConnection = {
-          open: true,
-          send: (payload) => sendLocalChannelMessage({ ...payload, senderUid: myPlayerUid }),
-          close: () => {}
-        };
-
-        if (btn) { btn.disabled = false; btn.textContent = '連線並加入房間 →'; }
-        updateConnectionBadge('本機同源同步模式已連線（沙盒備援）', true);
-
-        clientConnection.send({
-          type: isHostModeCode ? 'COHOST_JOIN_REQUEST' : 'JOIN_REQUEST',
-          uid: myPlayerUid,
-          name: pName
-        });
-      };
-
-      ensurePeerLibraryLoaded().then((loaded) => {
-        if (!loaded || typeof Peer === 'undefined') {
-          tryLocalFallbackJoin();
-          return;
-        }
-
-        let joinFallbackTriggered = false;
-        const safeJoinFallback = () => {
-          if (joinFallbackTriggered) return;
-          joinFallbackTriggered = true;
-          try { if (peerInstance) { peerInstance.destroy(); peerInstance = null; } } catch (e) {}
-          tryLocalFallbackJoin();
-        };
-
-        let connectTimeout = null;
-        let attemptCount = 0;
-        let useRelayFallback = false;
-
-        const attemptPeerConnection = () => {
-          if (joinFallbackTriggered) return;
-          attemptCount += 1;
-          try {
-            if (peerInstance) { try { peerInstance.destroy(); } catch (e) {} }
-            peerInstance = new Peer({ debug: 0, config: getPeerConfigForSafari(useRelayFallback) });
-          } catch (err) {
-            safeJoinFallback();
-            return;
-          }
-
+      if (typeof Peer !== 'undefined') {
+        try {
+          peerInstance = new Peer({ debug: 0 });
           peerInstance.on('open', () => {
-            if (joinFallbackTriggered) return;
-            try {
-              const conn = peerInstance.connect(targetPeerId, { reliable: true, serialization: 'json' });
-              clientConnection = conn;
-
-              conn.on('open', () => {
-                clearTimeout(connectTimeout);
-                isLocalFallbackMode = false;
-                if (btn) { btn.disabled = false; btn.textContent = '連線並加入房間 →'; }
-
-                lobbyState.roomCode = codeInput;
-                lobbyState.isHost = isHostModeCode;
-                lobbyState.isCoHostClient = isHostModeCode;
-
-                try { window.history.replaceState({}, '', buildRoomShareUrl(codeInput)); } catch (e) {}
-
-                conn.send({
-                  type: isHostModeCode ? 'COHOST_JOIN_REQUEST' : 'JOIN_REQUEST',
-                  uid: myPlayerUid,
-                  name: pName
-                });
-              });
-
-              conn.on('data', (data) => handleClientIncomingMessage(data));
-              conn.on('close', () => {
-                const headerEl = document.getElementById('game-main-header');
-                if (headerEl && !headerEl.classList.contains('hidden')) simulateDisconnect();
-              });
-            } catch (err) {
-              clearTimeout(connectTimeout);
-              safeJoinFallback();
-            }
+            clientConn = peerInstance.connect(PEER_PREFIX + code, { reliable: true });
+            clientConn.on('open', () => {
+              clientConn.send({ type: 'JOIN', uid: myUid, name: myName });
+            });
+            clientConn.on('data', (msg) => {
+              if (msg && msg.type === 'SYNC') handleRemoteSync(msg);
+            });
           });
+        } catch (e) {}
+      }
 
-          peerInstance.on('error', () => {
-            if (attemptCount < 3) {
-              if (attemptCount === 2) useRelayFallback = true;
-              setTimeout(attemptPeerConnection, 1300);
-              return;
-            }
-            clearTimeout(connectTimeout);
-            safeJoinFallback();
-          });
-        };
-
-        connectTimeout = setTimeout(() => {
-          if (!clientConnection || !clientConnection.open) {
-            if (btn) { btn.disabled = false; btn.textContent = '連線並加入房間 →'; }
-            showToast(`找不到房間 [${codeInput}]！請確認房號正確並重新嘗試`, 'error');
-            cleanupPeerNetwork();
-          }
-        }, 14000);
-
-        attemptPeerConnection();
-      });
+      document.getElementById('lobby-step-select').classList.add('hidden');
+      document.getElementById('lobby-step-join').classList.add('hidden');
+      document.getElementById('lobby-step-waiting').classList.remove('hidden');
+      renderWaitingRoom();
+      showToast(`🚪 已發送入房請求至 [${code}]`, 'info');
     }
 
-    function updateWaitingLobbyName(newName) {
-      const trimmed = (newName || '').trim();
-      if (!trimmed) return;
-      document.getElementById('lobby-player-name').value = trimmed;
-      if (clientConnection && clientConnection.open) {
-        try { clientConnection.send({ type: 'LOBBY_RENAME', uid: myPlayerUid, name: trimmed }); } catch (e) {}
+    function handleRemoteSync(msg) {
+      lobbyState.joinedPlayers = msg.joinedPlayers || [];
+      if (msg.status === 'waiting') {
+        renderWaitingRoom();
+      } else if (msg.status === 'playing' && msg.gameState) {
+        gameState = msg.gameState;
+        const lobbyEl = document.getElementById('view-lobby');
+        if (!lobbyEl.classList.contains('hidden')) {
+          lobbyEl.classList.add('hidden');
+          document.getElementById('game-main-header').classList.remove('hidden');
+          document.getElementById('header-room-code').textContent = gameState.roomCode;
+          document.getElementById('nav-btn-host').classList.add('hidden');
+          switchMainView('player');
+        }
+        renderAllViews();
       }
-      showToast(`已更新顯示名稱為「${trimmed}」`, 'success');
     }
 
     function fillRemainingWithAi() {
-      if (sendCoHostAction('FILL_AI_LOBBY')) return;
-      const needed = ROOM_MAX_PLAYERS - lobbyState.joinedPlayers.length;
-      if (needed <= 0) {
-        showToast('10 人房間人數已滿！', 'info');
-        return;
-      }
-      const aiNames = ['苣屋', '安', '水雞', '宇佐木', '有栖', '九頭龍', '龍田', '栗國', '矢場', '盤田'];
-      for (let i = 0; i < needed; i++) {
+      const names = ['矢場', '盤田', '松下', '九條', '西崎', '赤坂', '黑木', '白石', '青山', '綠川'];
+      while (lobbyState.joinedPlayers.length < 10) {
         const idx = lobbyState.joinedPlayers.length;
-        const aiLabel = aiNames[idx % aiNames.length] + ` (AI)`;
-        lobbyState.joinedPlayers.push({ uid: 'ai_' + idx + '_' + Date.now(), name: aiLabel, isAi: true, isHost: false });
+        addPlayerToLobby('ai_' + idx + '_' + Date.now(), `${names[idx % names.length]} (AI)`, true);
       }
-      renderWaitingRoom();
-      broadcastStateToAllClients('waiting');
     }
 
     function renderWaitingRoom() {
       document.getElementById('display-room-code').textContent = lobbyState.roomCode;
       document.getElementById('waiting-joined-count').textContent = lobbyState.joinedPlayers.length;
-      document.getElementById('waiting-total-count').textContent = ROOM_MAX_PLAYERS;
 
       const shareBox = document.getElementById('host-share-link-box');
-      if (shareBox) {
-        shareBox.style.display = lobbyState.isHost ? 'flex' : 'none';
-        const linkInput = document.getElementById('shareable-room-url-input');
-        if (linkInput && lobbyState.roomCode) linkInput.value = buildRoomShareUrl(lobbyState.roomCode);
-      }
+      if (shareBox) shareBox.style.display = lobbyState.isHost ? 'flex' : 'none';
+      const fillBtn = document.getElementById('btn-fill-ai-lobby');
+      if (fillBtn) fillBtn.style.display = lobbyState.isHost ? 'inline-block' : 'none';
 
-      const renameBox = document.getElementById('waiting-rename-box');
-      if (renameBox) {
-        renameBox.style.display = lobbyState.isHost ? 'none' : 'flex';
-        const meInLobby = lobbyState.joinedPlayers.find(p => p.uid === myPlayerUid);
-        const renameInput = document.getElementById('waiting-player-rename-input');
-        if (meInLobby && renameInput && document.activeElement !== renameInput) {
-          renameInput.value = meInLobby.name;
-        }
-      }
-
-      const aiFillBtn = document.getElementById('btn-fill-ai-lobby');
-      if (aiFillBtn) aiFillBtn.style.display = lobbyState.isHost ? 'inline-block' : 'none';
-
-      const rosterGrid = document.getElementById('lobby-roster-grid');
-      const cards = [];
-      for (let i = 0; i < ROOM_MAX_PLAYERS; i++) {
+      const grid = document.getElementById('lobby-roster-grid');
+      const items = [];
+      for (let i = 0; i < 10; i++) {
         const p = lobbyState.joinedPlayers[i];
         if (p) {
-          const isMe = p.uid === myPlayerUid;
-          cards.push(`
-            <div class="p-2.5 rounded-xl bg-zinc-950 border ${isMe ? 'border-amber-400' : p.isAi ? 'border-zinc-700' : 'border-emerald-600/70'} flex flex-col items-center text-center">
-              <span class="text-[10px] font-number text-zinc-500">#${i + 1}</span>
-              <span class="text-xs font-bold text-white truncate w-full mt-0.5">${p.name} ${isMe ? '(你)' : ''}</span>
-              <span class="text-[10px] mt-1 px-1.5 py-0.5 rounded ${p.isAi ? 'bg-zinc-800 text-zinc-400' : 'bg-emerald-950 text-emerald-400'}">
-                ${p.isAi ? 'AI 模擬' : '真人連線'}
-              </span>
+          items.push(`
+            <div class="p-2.5 rounded-xl bg-zinc-950 border ${p.isAi ? 'border-zinc-700' : 'border-emerald-500/70'} text-center">
+              <div class="text-[10px] font-number text-zinc-500">#${i + 1}</div>
+              <div class="text-xs font-bold text-white truncate mt-0.5">${p.name}</div>
+              <div class="text-[10px] mt-1 text-emerald-400">${p.isAi ? 'AI 囚犯' : '真人連線'}</div>
             </div>
           `);
         } else {
-          cards.push(`
-            <div class="p-2.5 rounded-xl bg-black/40 border border-dashed border-zinc-800 flex flex-col items-center justify-center text-center min-h-[68px]">
-              <span class="text-[10px] text-zinc-600">牢房 #${i + 1}</span>
-              <span class="text-[11px] text-zinc-600 mt-0.5">等待加入...</span>
+          items.push(`
+            <div class="p-2.5 rounded-xl bg-black/40 border border-dashed border-zinc-800 text-center min-h-[64px] flex flex-col justify-center">
+              <div class="text-[10px] text-zinc-600">空位 #${i + 1}</div>
+              <div class="text-[10px] text-zinc-600">等待加入</div>
             </div>
           `);
         }
       }
-      rosterGrid.innerHTML = cards.join('');
+      grid.innerHTML = items.join('');
 
       const startBtn = document.getElementById('btn-lobby-start-game');
-      const isFull = lobbyState.joinedPlayers.length >= ROOM_MAX_PLAYERS;
+      const ready = lobbyState.joinedPlayers.length >= 10;
       if (lobbyState.isHost) {
-        startBtn.disabled = !isFull;
-        startBtn.textContent = isFull ? '🚀 10 人已齊，隨機發牌並正式開始！' : `⏳ 等待齊人中 (${lobbyState.joinedPlayers.length}/${ROOM_MAX_PLAYERS})...`;
+        startBtn.disabled = !ready;
+        startBtn.textContent = ready ? '🚀 10 人已齊，隨機分配 3 隻紅心J並開始！' : `⏳ 等待齊人中 (${lobbyState.joinedPlayers.length}/10)...`;
       } else {
         startBtn.disabled = true;
-        startBtn.textContent = `⏳ 等待主持人 [${lobbyState.hostName}] 開始遊戲 (${lobbyState.joinedPlayers.length}/${ROOM_MAX_PLAYERS})...`;
+        startBtn.textContent = `⏳ 等待獄長開始遊戲 (${lobbyState.joinedPlayers.length}/10)...`;
       }
     }
 
     function leaveLobbyRoom() {
-      if (lobbyState.isHost && !lobbyState.isCoHostClient) {
-        broadcastStateToAllClients('closed');
-      } else if (clientConnection && clientConnection.open) {
-        try { clientConnection.send({ type: 'LEAVE_LOBBY', uid: myPlayerUid }); } catch (e) {}
-      }
-      cleanupPeerNetwork();
-      lobbyState.joinedPlayers = [];
-      lobbyState.roomCode = '';
       backToLobbySelect();
     }
 
-    window.addEventListener('pagehide', () => {
-      if (!lobbyState.isHost && clientConnection && clientConnection.open) {
-        try { clientConnection.send({ type: 'LEAVE_LOBBY', uid: myPlayerUid }); } catch (e) {}
-      }
-    });
+    function dealSuitsToPlayers(playersArr) {
+      playersArr.forEach(p => {
+        if (!p.eliminated) {
+          p.suit = SUITS[Math.floor(Math.random() * SUITS.length)];
+          p.guess = null;
+          p.locked = false;
+        }
+      });
+    }
 
     function startGameFromLobby() {
-      if (sendCoHostAction('START_GAME')) return;
-      if (lobbyState.isHost && lobbyState.joinedPlayers.length < ROOM_MAX_PLAYERS) {
-        showToast('10 人尚未齊全！可按「一鍵補齊 AI 玩家」', 'error');
-        return;
+      if (lobbyState.joinedPlayers.length < 10) return;
+
+      // 隨機選出 3 位「紅心J」陣營，其餘 7 位為普通牌陣營
+      const indices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
       }
+      const jackSet = new Set(indices.slice(0, 3));
 
-      roundHistoryStack = [];
-      disconnectedPlayersMap = {};
       gameState.roomCode = lobbyState.roomCode;
-      gameState.hostUid = myPlayerUid;
-      gameState.maxPlayers = ROOM_MAX_PLAYERS;
       gameState.round = 1;
-      gameState.phase = 'confirm_identity';
-      gameState.secondsLeft = ROUND_DURATION_SECONDS;
-      gameState.winnerSide = null;
-      gameState.roundNotice = '👁️ 第 1 回合開始！請所有玩家按實螢幕查看並確認自己的身份（紅心J 或 普通啤牌）';
-
-      initialize10PlayersCards();
-
-      document.getElementById('header-room-code').textContent = gameState.roomCode;
-      document.getElementById('nav-btn-player').style.display = 'none';
-      document.getElementById('nav-btn-projector').style.display = 'inline-block';
-      document.getElementById('nav-btn-host').style.display = 'inline-block';
-      document.getElementById('nav-btn-ai').style.display = 'inline-block';
+      gameState.phase = 'guessing';
+      gameState.secondsLeft = 480;
+      gameState.players = lobbyState.joinedPlayers.map((lp, idx) => ({
+        id: idx,
+        uid: lp.uid,
+        name: lp.name,
+        isAi: lp.isAi,
+        isJack: jackSet.has(idx),
+        eliminated: false,
+        suit: SUITS[Math.floor(Math.random() * SUITS.length)],
+        guess: null,
+        locked: false
+      }));
 
       document.getElementById('view-lobby').classList.add('hidden');
       document.getElementById('game-main-header').classList.remove('hidden');
+      document.getElementById('header-room-code').textContent = gameState.roomCode;
 
-      broadcastStateToAllClients('playing');
+      startRoundClock();
+      broadcastSync('playing');
       switchMainView('host');
-      showToast('🚀 10 人單人牢房正式開始！等待玩家長按確認身份', 'success');
+      showToast('♥ 單人牢房正式開始！已隨機分配 3 隻紅心J', 'success');
     }
 
-    function returnToLobby() {
-      if (sendCoHostAction('RETURN_LOBBY')) return;
-      if (lobbyState.isHost && !lobbyState.isCoHostClient) {
-        broadcastStateToAllClients('closed');
-      } else if (clientConnection && clientConnection.open) {
-        try { clientConnection.send({ type: 'LEAVE_LOBBY', uid: myPlayerUid }); } catch (e) {}
-      }
-      cleanupPeerNetwork();
-      clearDisconnectState();
-      lobbyState.isHost = false;
-      lobbyState.isCoHostClient = false;
-      document.getElementById('game-main-header').classList.add('hidden');
-      ['view-player', 'view-projector', 'view-host', 'view-ai'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
+    function startRoundClock() {
+      if (roundTimerInterval) clearInterval(roundTimerInterval);
+      roundTimerInterval = setInterval(() => {
+        if (!lobbyState.isHost || gameState.phase !== 'guessing') return;
+        gameState.secondsLeft = Math.max(0, gameState.secondsLeft - 1);
+        if (gameState.secondsLeft === 0) {
+          hostSettleRound();
+          return;
+        }
+        broadcastSync('playing');
+        renderAllViews();
+      }, 1000);
+    }
+
+    function selectSuitGuess(suit) {
+      const me = gameState.players.find(p => p.uid === myUid) || gameState.players[0];
+      if (!me || me.eliminated || me.locked || gameState.phase !== 'guessing') return;
+      selectedSuitDraft = suit;
+      document.getElementById('player-picked-suit-label').textContent = suit;
+      document.querySelectorAll('.suit-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.getAttribute('data-suit') === suit);
       });
-      document.getElementById('view-lobby').classList.remove('hidden');
-      backToLobbySelect();
-      showToast('已返回遊戲大廳', 'info');
     }
 
-    // ================= 11. 斷線凍結保護系統 =================
-    function clearDisconnectState() {
-      isDisconnected = false;
-      disconnectSecondsLeft = 600;
-      if (disconnectInterval) { clearInterval(disconnectInterval); disconnectInterval = null; }
-      const overlay = document.getElementById('disconnect-overlay');
-      if (overlay) { overlay.classList.add('hidden'); overlay.style.display = 'none'; }
-    }
-
-    function updateDisconnectTimerDisplay() {
-      const labelEl = document.getElementById('disconnect-countdown');
-      if (!labelEl) return;
-      const mins = Math.floor(disconnectSecondsLeft / 60);
-      const secs = disconnectSecondsLeft % 60;
-      labelEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    }
-
-    function leaveFromFreezeOverlay() {
-      returnToLobby();
-    }
-
-    function applyGlobalFreezeOverlay(namesList = ['玩家'], secondsRemaining = 600) {
-      disconnectSecondsLeft = Math.max(0, Math.floor(secondsRemaining));
-      const cleanNames = Array.isArray(namesList) && namesList.length > 0 ? namesList : ['玩家'];
-      const activeCode = lobbyState.roomCode || gameState.roomCode || '----';
-      const overlay = document.getElementById('disconnect-overlay');
-      if (overlay) {
-        const codeEl = document.getElementById('disconnect-room-code');
-        const titleEl = document.getElementById('disconnect-overlay-title');
-        const namesContainer = document.getElementById('disconnect-names-list');
-        const descEl = document.getElementById('disconnect-overlay-desc');
-
-        if (codeEl) codeEl.textContent = activeCode;
-        if (titleEl) {
-          titleEl.textContent = cleanNames.length > 1
-            ? `📡 共有 ${cleanNames.length} 位玩家斷線 · 畫面與計時已凍結`
-            : `📡 有人斷線（${cleanNames[0]}）· 畫面與計時已凍結`;
-        }
-        if (namesContainer) {
-          namesContainer.innerHTML = cleanNames.map(n => `
-            <span class="px-3.5 py-1.5 rounded-full bg-red-950/90 border border-red-500/80 text-red-200 font-black text-sm sm:text-base">
-              ⚠️ ${n}
-            </span>
-          `).join('');
-        }
-        if (descEl) {
-          descEl.textContent = `目前仍有 ${cleanNames.length} 位玩家斷線，全場畫面與 8 分鐘計時已凍結。斷線玩家使用房號 [${activeCode}] 重新加入後，系統會自動解除凍結！`;
-        }
-        overlay.classList.remove('hidden');
-        overlay.style.display = 'flex';
-      }
-      updateDisconnectTimerDisplay();
-
-      if (!isDisconnected) {
-        isDisconnected = true;
-        disconnectInterval = setInterval(() => {
-          disconnectSecondsLeft = Math.max(0, disconnectSecondsLeft - 1);
-          updateDisconnectTimerDisplay();
-          if (disconnectSecondsLeft <= 0) {
-            const labelEl = document.getElementById('disconnect-countdown');
-            if (labelEl) labelEl.textContent = '00:00 (已逾 10 分鐘，仍凍結等待重連)';
-          }
-        }, 1000);
-      }
-    }
-
-    function simulateDisconnect() {
-      if (sendCoHostAction('SIMULATE_DISCONNECT')) return;
-      if (lobbyState.isHost && !lobbyState.isCoHostClient) {
-        disconnectedPlayersMap['sim_disconnect'] = { uid: 'sim_disconnect', name: '測試連線玩家', disconnectedAt: Date.now() };
-        applyGlobalFreezeOverlay(['測試連線玩家'], 600);
-        broadcastStateToAllClients('playing');
+    function lockPlayerSuitGuess() {
+      const me = gameState.players.find(p => p.uid === myUid) || gameState.players[0];
+      if (!me || me.eliminated || me.locked || !selectedSuitDraft) {
+        showToast('請先點選一個花式！', 'warning');
         return;
       }
-      const me = getMyPlayerObject();
-      applyGlobalFreezeOverlay([(me && me.name) ? me.name : '本機連線'], 600);
+      me.guess = selectedSuitDraft;
+      me.locked = true;
+      showToast(`🔒 已鎖定宣告花式 [${selectedSuitDraft}]！`, 'success');
+
+      if (lobbyState.isHost) {
+        broadcastSync('playing');
+      } else {
+        if (bcChannel) bcChannel.postMessage({ type: 'GUESS', uid: myUid, guess: selectedSuitDraft, locked: true });
+        if (clientConn && clientConn.open) clientConn.send({ type: 'GUESS', uid: myUid, guess: selectedSuitDraft, locked: true });
+      }
+      renderAllViews();
     }
 
-    // ================= 12. 畫面渲染 (Render All Views) =================
-    function switchMainView(viewName) {
-      const previewBanner = document.getElementById('host-preview-banner');
-      if (previewBanner) {
-        if (viewName === 'player' && lobbyState.isHost) {
-          previewBanner.classList.remove('hidden');
-        } else {
-          previewBanner.classList.add('hidden');
+    function applyRemoteGuess(uid, guess, locked) {
+      const target = gameState.players.find(p => p.uid === uid);
+      if (!target || target.eliminated) return;
+      target.guess = guess;
+      target.locked = Boolean(locked);
+      broadcastSync('playing');
+      renderAllViews();
+    }
+
+    function hostAiGuessAll() {
+      gameState.players.forEach(p => {
+        if (p.isAi && !p.eliminated && !p.locked) {
+          // AI 85% 機率猜對自己真實花式，15% 誤判
+          p.guess = Math.random() < 0.85 ? p.suit : SUITS[Math.floor(Math.random() * SUITS.length)];
+          p.locked = true;
         }
+      });
+      broadcastSync('playing');
+      renderAllViews();
+      showToast('🤖 所有 AI 囚犯已完成花式宣告鎖定', 'info');
+    }
+
+    function hostSettleRound() {
+      if (gameState.phase !== 'guessing') return;
+      let eliminatedThisRound = [];
+      gameState.players.forEach(p => {
+        if (p.eliminated) return;
+        if (!p.locked || p.guess !== p.suit) {
+          p.eliminated = true;
+          eliminatedThisRound.push(p.name);
+        }
+      });
+
+      const aliveJacks = gameState.players.filter(p => !p.eliminated && p.isJack).length;
+      const aliveNormals = gameState.players.filter(p => !p.eliminated && !p.isJack).length;
+
+      if (aliveJacks === 0 || aliveNormals <= aliveJacks) {
+        gameState.phase = 'gameover';
+        showToast(aliveJacks === 0 ? '🎉 普通牌陣營全滅所有紅心J，普通牌陣營獲勝！' : '♥ 紅心J陣營達成人數優勢，紅心J獲勝！', 'success');
+      } else {
+        gameState.phase = 'revealed';
+        showToast(
+          eliminatedThisRound.length > 0
+            ? `💀 本回合處決淘汰：${eliminatedThisRound.join('、')}`
+            : '✨ 本回合全員猜對，無人淘汰！',
+          eliminatedThisRound.length > 0 ? 'warning' : 'success'
+        );
       }
 
-      const navPlayer = document.getElementById('nav-btn-player');
-      const navProj = document.getElementById('nav-btn-projector');
-      const navHost = document.getElementById('nav-btn-host');
-      const navAi = document.getElementById('nav-btn-ai');
+      broadcastSync('playing');
+      renderAllViews();
+    }
 
-      if (viewName === 'player') {
-        // 玩家介面右上角只保留「返回大廳」
-        if (navPlayer) navPlayer.style.display = 'none';
-        if (navProj) navProj.style.display = 'none';
-        if (navHost) navHost.style.display = 'none';
-        if (navAi) navAi.style.display = 'none';
-      } else if (lobbyState.isHost) {
-        // 主持／投影／AI 控台介面顯示控台切換按鈕
-        if (navPlayer) navPlayer.style.display = 'none';
-        if (navProj) navProj.style.display = 'inline-block';
-        if (navHost) navHost.style.display = 'inline-block';
-        if (navAi) navAi.style.display = 'inline-block';
+    function hostNextRound() {
+      if (gameState.phase === 'gameover') {
+        showToast('本局已結束！請返回大廳重新開房', 'info');
+        return;
       }
+      gameState.round += 1;
+      gameState.phase = 'guessing';
+      gameState.secondsLeft = 480;
+      selectedSuitDraft = null;
+      dealSuitsToPlayers(gameState.players);
+      broadcastSync('playing');
+      renderAllViews();
+      showToast(`➡️ 進入第 ${gameState.round} 回合，所有倖存者頸環花式已重新洗牌！`, 'info');
+    }
 
-      ['player', 'projector', 'host', 'ai'].forEach(v => {
+    function switchMainView(view) {
+      ['player', 'projector', 'host'].forEach(v => {
         const el = document.getElementById('view-' + v);
         const btn = document.getElementById('nav-btn-' + v);
-        if (el) {
-          if (v === viewName) el.classList.remove('hidden');
-          else el.classList.add('hidden');
-        }
+        if (el) el.classList.toggle('hidden', v !== view);
         if (btn) {
-          btn.className = v === viewName
-            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black transition'
+          btn.className = v === view
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-black transition'
             : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition';
         }
       });
       renderAllViews();
     }
 
+    function returnToLobby() {
+      if (roundTimerInterval) clearInterval(roundTimerInterval);
+      document.getElementById('game-main-header').classList.add('hidden');
+      ['view-player', 'view-projector', 'view-host'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('view-lobby').classList.remove('hidden');
+      backToLobbySelect();
+    }
+
     function renderAllViews() {
-      const headerRound = document.getElementById('header-round-num');
-      if (headerRound) headerRound.textContent = gameState.round;
-      renderPlayerView();
-      renderProjectorView();
-      renderHostView();
-      renderAiView();
-    }
+      if (!gameState.players || gameState.players.length === 0) return;
 
-    function renderPlayerView() {
-      const me = getMyPlayerObject();
-      if (!me) return;
+      const clockStr = formatClock(gameState.secondsLeft);
+      document.getElementById('player-timer-display').textContent = clockStr;
+      document.getElementById('proj-timer-display').textContent = clockStr;
+      document.getElementById('host-timer-display').textContent = clockStr;
 
-      const alivePlayers = gameState.players.filter(p => !p.eliminated);
-      const confirmedCount = alivePlayers.filter(p => p.identityConfirmed).length;
-      const readyCount = alivePlayers.filter(p => p.ready).length;
-
-      const seatBadge = document.getElementById('player-seat-badge');
-      if (seatBadge) seatBadge.textContent = `P${me.id + 1}`;
-      const roundNumEl = document.getElementById('player-round-num');
-      if (roundNumEl) roundNumEl.textContent = gameState.round;
-      const cardRoundEl = document.getElementById('card-round-label');
-      if (cardRoundEl) cardRoundEl.textContent = gameState.round;
-      const aliveCountEl = document.getElementById('player-alive-count');
-      if (aliveCountEl) aliveCountEl.textContent = alivePlayers.length;
-
-      const nameInput = document.getElementById('player-name-input');
-      if (nameInput && document.activeElement !== nameInput) {
-        nameInput.value = me.name;
-      }
-
-      const roleBadge = document.getElementById('player-role-badge');
-      const cardTitle = document.getElementById('player-card-title');
-      const factionDesc = document.getElementById('player-faction-desc');
-      const idCard = document.getElementById('player-identity-card');
-      const suitDisplay = document.getElementById('player-suit-display');
-      const suitName = document.getElementById('player-suit-name');
-
-      const isMeEliminated = me.eliminated;
-
-      // 控制階段顯示
-      const secConfirmId = document.getElementById('player-phase-confirm-id');
-      const secReady = document.getElementById('player-phase-ready');
-      const secTimer = document.getElementById('player-phase-timer');
-      const secQuiz = document.getElementById('player-phase-quiz');
-      const secResult = document.getElementById('player-phase-result');
-      const secSpectator = document.getElementById('player-spectator-panel');
-
-      [secConfirmId, secReady, secTimer, secQuiz, secResult, secSpectator].forEach(el => {
-        if (el) el.classList.add('hidden');
-      });
-
-      if (isMeEliminated) {
-        // 淘汰者：隱藏個人機密卡，顯示「已淘汰」與觀眾觀戰面板（可看到不同玩家當下花式與選擇）
-        if (idCard) idCard.classList.add('hidden');
-        if (secSpectator) secSpectator.classList.remove('hidden');
-
-        const specGrid = document.getElementById('spectator-players-grid');
-        if (specGrid) {
-          specGrid.innerHTML = gameState.players.map(p => {
-            const suitChar = p.assignedSuit || '未派發';
-            const isRedSuit = suitChar === '♥' || suitChar === '♦';
-            let choiceText = '尚未選擇';
-            let choiceBadgeClass = 'text-zinc-400';
-
-            if (p.eliminated) {
-              choiceText = '已淘汰出局';
-              choiceBadgeClass = 'text-zinc-500';
-            } else if (p.answered) {
-              if (gameState.phase === 'settled' || gameState.phase === 'game_over') {
-                choiceText = `已選：${p.selectedSuit} (${p.lastAnswerCorrect ? '正確' : '錯誤淘汰'})`;
-                choiceBadgeClass = p.lastAnswerCorrect ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold';
-              } else {
-                choiceText = `已鎖定選擇：${p.selectedSuit}（等待主持結算）`;
-                choiceBadgeClass = 'text-amber-300 font-bold';
-              }
-            }
-
-            return `
-              <div class="p-3 rounded-2xl bg-zinc-950/90 border ${p.eliminated ? 'border-zinc-800 opacity-65' : 'border-emerald-800/60'} flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs sm:text-sm font-black text-white truncate">#${p.id + 1} ${p.name} ${p.eliminated ? '(OUT)' : ''}</div>
-                  <div class="text-[11px] mt-0.5 ${choiceBadgeClass}">${choiceText}</div>
-                </div>
-                <div class="px-3 py-1.5 rounded-xl beige-card-box text-center shrink-0">
-                  <div class="text-[9px] font-bold text-stone-600">當下花式</div>
-                  <div class="text-xl font-black leading-tight ${isRedSuit ? 'text-red-600' : 'text-stone-900'}">${suitChar}</div>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-        return;
-      }
-
-      // 存活玩家：顯示長按防偷窺身份卡（不寫「狼」，只顯示紅心J或普通啤牌）
-      if (idCard) idCard.classList.remove('hidden');
-      updateHoldMaskUI();
-
-      if (me.role === 'wolf') {
-        roleBadge.textContent = me.identityConfirmed ? '✓ 已確認身份' : '請按實左側查看';
-        roleBadge.className = 'px-3 py-1 rounded-full text-xs font-black bg-zinc-800 text-amber-300 border border-zinc-700';
-        cardTitle.textContent = '♥ J（紅心J）';
-        cardTitle.className = 'text-3xl sm:text-4xl font-black text-red-400 my-1';
-        factionDesc.textContent = '你是本局的「紅心J」！';
-        factionDesc.className = 'text-xs font-bold mt-1 text-red-300';
-      } else {
-        roleBadge.textContent = me.identityConfirmed ? '✓ 已確認身份' : '請按實左側查看';
-        roleBadge.className = 'px-3 py-1 rounded-full text-xs font-black bg-zinc-800 text-amber-300 border border-zinc-700';
-        cardTitle.textContent = me.cardLabel;
-        cardTitle.className = 'text-3xl sm:text-4xl font-black text-emerald-300 my-1';
-        factionDesc.textContent = '你是普通啤牌（非紅心J）！';
-        factionDesc.className = 'text-xs font-bold mt-1 text-emerald-300';
-      }
-
-      // 玩家永遠看不到自己本回合獲派的花式，必須靠其他人告知
-      if (gameState.phase === 'confirm_identity' || gameState.phase === 'awaiting_deal' || !me.assignedSuit) {
-        suitDisplay.textContent = '⏳';
-        suitDisplay.className = 'text-4xl sm:text-5xl font-black my-1 leading-none text-stone-700';
-        suitName.textContent = gameState.phase === 'confirm_identity'
-          ? '等待確認身份後由主持人派發花式'
-          : '花式已清空，等待主持人派發本回合新花式';
-      } else {
-        suitDisplay.textContent = '？';
-        suitDisplay.className = 'text-5xl sm:text-6xl font-black my-1 leading-none text-stone-900';
-        suitName.textContent = '花式已派發（本人不可見，請向他人打聽！）';
-      }
-
-      if (gameState.phase === 'game_over') {
-        secResult.classList.remove('hidden');
-        secResult.className = 'glass-panel rounded-3xl p-6 sm:p-8 text-center border-2 border-amber-500';
-        document.getElementById('player-result-icon').textContent = '🏆';
-        document.getElementById('player-result-title').textContent = gameState.winnerSide === 'civilians' ? '普通啤牌陣營勝利！' : '紅心J陣營勝利！';
-        document.getElementById('player-result-title').className = 'text-2xl sm:text-3xl font-black text-amber-400 mb-2';
-        document.getElementById('player-result-desc').textContent = gameState.roundNotice;
-        return;
-      }
-
-      if (gameState.phase === 'awaiting_deal') {
-        secResult.classList.remove('hidden');
-        secResult.className = 'glass-panel rounded-3xl p-6 sm:p-8 text-center border border-emerald-600/60';
-        document.getElementById('player-result-icon').textContent = '🃏';
-        document.getElementById('player-result-title').textContent = `第 ${gameState.round} 回合 · 等待派發花式`;
-        document.getElementById('player-result-title').className = 'text-xl sm:text-2xl font-black text-amber-400 mb-2';
-        document.getElementById('player-result-desc').textContent = '上一回合花式已清空，請等待主持人點擊「派發花式 (進入按準備)」...';
-        return;
-      }
-
-      if (gameState.phase === 'confirm_identity') {
-        secConfirmId.classList.remove('hidden');
-        document.getElementById('confirm-id-progress-text').textContent = `${confirmedCount} / ${alivePlayers.length}`;
-        const confirmBtn = document.getElementById('btn-player-confirm-id');
-        if (me.identityConfirmed) {
-          confirmBtn.disabled = true;
-          confirmBtn.className = 'w-full py-4 sm:py-5 rounded-2xl bg-emerald-800/80 border border-emerald-500 text-emerald-200 font-black text-lg tracking-wider cursor-not-allowed';
-          confirmBtn.textContent = `✅ 已確認身份 (${confirmedCount}/${alivePlayers.length}) · 等待其他人...`;
-        } else {
-          confirmBtn.disabled = false;
-          confirmBtn.className = 'w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.99] text-black font-black text-lg sm:text-xl tracking-wider shadow-xl transition';
-          confirmBtn.textContent = '👁️ 我已查看並確認身份';
-        }
-      } else if (gameState.phase === 'ready') {
-        secReady.classList.remove('hidden');
-        document.getElementById('ready-progress-text').textContent = `${readyCount} / ${alivePlayers.length}`;
-        const readyBtn = document.getElementById('btn-player-ready');
-        if (me.ready) {
-          readyBtn.disabled = true;
-          readyBtn.className = 'w-full py-4 sm:py-5 rounded-2xl bg-emerald-800/80 border border-emerald-500 text-emerald-200 font-black text-lg tracking-wider cursor-not-allowed';
-          readyBtn.textContent = `✅ 已準備完成 (${readyCount}/${alivePlayers.length}) · 等待其他人...`;
-        } else {
-          readyBtn.disabled = false;
-          readyBtn.className = 'w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.99] text-black font-black text-lg sm:text-xl tracking-wider shadow-xl transition';
-          readyBtn.textContent = '✋ 準備就緒 (READY)';
-        }
-      } else if (gameState.phase === 'timer') {
-        secTimer.classList.remove('hidden');
-        document.getElementById('player-countdown-clock').textContent = formatTimeMMSS(gameState.secondsLeft);
-      } else if (gameState.phase === 'cell_judgement') {
-        if (!me.answered) {
-          secQuiz.classList.remove('hidden');
-        } else {
-          secResult.classList.remove('hidden');
-          secResult.className = 'glass-panel rounded-3xl p-6 sm:p-8 text-center border-2 border-amber-500/70 bg-amber-950/20';
-          document.getElementById('player-result-icon').textContent = '🔒';
-          document.getElementById('player-result-title').textContent = `已鎖定花式 [${me.selectedSuit}]`;
-          document.getElementById('player-result-title').className = 'text-2xl sm:text-3xl font-black text-amber-400 mb-2';
-          document.getElementById('player-result-desc').textContent = '已提交你的選擇！請等待全員完成選擇並由主持人按下「結算」揭曉結果...';
-        }
-      } else if (gameState.phase === 'settled') {
-        secResult.classList.remove('hidden');
-        secResult.className = 'glass-panel rounded-3xl p-6 sm:p-8 text-center border-2 border-emerald-500 bg-emerald-950/30';
-        document.getElementById('player-result-icon').textContent = '✅';
-        document.getElementById('player-result-title').textContent = '正確！';
-        document.getElementById('player-result-title').className = 'text-2xl sm:text-3xl font-black text-emerald-400 mb-2';
-        document.getElementById('player-result-desc').textContent = `你選擇的 [${me.selectedSuit}] 與本回合獲派的花式一致！請等待主持人按「下一回合」...`;
-      }
-    }
-
-    function renderProjectorView() {
-      const alivePlayers = gameState.players.filter(p => !p.eliminated);
+      document.getElementById('player-round-num').textContent = gameState.round;
       document.getElementById('proj-round-num').textContent = gameState.round;
-      document.getElementById('proj-room-code').textContent = gameState.roomCode;
-      document.getElementById('proj-alive-total').textContent = alivePlayers.length;
-      document.getElementById('proj-timer-display').textContent = formatTimeMMSS(gameState.secondsLeft);
-      document.getElementById('proj-notice-display').textContent = gameState.roundNotice || '';
+      document.getElementById('host-round-num').textContent = gameState.round;
 
-      const phaseBadge = document.getElementById('proj-phase-badge');
-      if (gameState.phase === 'confirm_identity') {
-        const confCnt = alivePlayers.filter(p => p.identityConfirmed).length;
-        phaseBadge.textContent = `👁️ 確認身份階段 (${confCnt} / ${alivePlayers.length} 已確認)`;
-        phaseBadge.className = 'px-4 py-1.5 rounded bg-purple-500/20 border border-purple-500/50 text-purple-200 font-bold text-xs sm:text-base';
-      } else if (gameState.phase === 'awaiting_deal') {
-        phaseBadge.textContent = '🃏 等待主持人派發本回合花式...';
-        phaseBadge.className = 'px-4 py-1.5 rounded bg-purple-500/20 border border-purple-500/50 text-purple-200 font-bold text-xs sm:text-base';
-      } else if (gameState.phase === 'ready') {
-        const readyCnt = alivePlayers.filter(p => p.ready).length;
-        phaseBadge.textContent = `✋ 花式已派發 · 準備階段 (${readyCnt} / ${alivePlayers.length} 已準備)`;
-        phaseBadge.className = 'px-4 py-1.5 rounded bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-base';
-      } else if (gameState.phase === 'timer') {
-        phaseBadge.textContent = '⏰ 8 分鐘自由討論計時中';
-        phaseBadge.className = 'px-4 py-1.5 rounded bg-red-600/30 border border-red-500 text-red-300 font-black text-xs sm:text-base animate-pulse';
-      } else if (gameState.phase === 'cell_judgement') {
-        const answeredCnt = alivePlayers.filter(p => p.answered).length;
-        phaseBadge.textContent = `🃏 選擇花式中 (${answeredCnt} / ${alivePlayers.length} 已提交 · 待結算)`;
-        phaseBadge.className = 'px-4 py-1.5 rounded bg-amber-600/30 border border-amber-500 text-amber-300 font-black text-xs sm:text-base';
-      } else if (gameState.phase === 'settled') {
-        phaseBadge.textContent = `⚡ 第 ${gameState.round} 回合已結算`;
-        phaseBadge.className = 'px-4 py-1.5 rounded bg-emerald-600/30 border border-emerald-500 text-emerald-300 font-black text-xs sm:text-base';
-      } else {
-        phaseBadge.textContent = '🏆 遊戲結束';
-        phaseBadge.className = 'px-4 py-1.5 rounded bg-purple-600/30 border border-purple-500 text-purple-200 font-black text-xs sm:text-base';
-      }
+      const aliveCount = gameState.players.filter(p => !p.eliminated).length;
+      document.getElementById('player-alive-count').textContent = `存活：${aliveCount} / 10`;
 
-      // 大螢幕不公開秘密花式，淘汰者整格灰階變暗並顯示 OUT (已淘汰)
-      const grid = document.getElementById('proj-players-grid');
-      grid.innerHTML = gameState.players.map(p => {
-        let statusText = '等待確認身份';
-        let boxStyle = 'text-stone-700';
-        if (p.eliminated) {
-          statusText = 'OUT (已淘汰)';
-          boxStyle = 'text-zinc-500 font-black';
-        } else if (gameState.phase === 'confirm_identity') {
-          statusText = p.identityConfirmed ? '已確認身份 ✓' : '長按查看身份中...';
-          boxStyle = p.identityConfirmed ? 'text-purple-900 font-black' : 'text-stone-600';
-        } else if (gameState.phase === 'awaiting_deal') {
-          statusText = '等待派發花式...';
-          boxStyle = 'text-stone-600';
-        } else if (gameState.phase === 'ready') {
-          statusText = p.ready ? 'READY ✓' : '等待按準備...';
-          boxStyle = p.ready ? 'text-emerald-900 font-black' : 'text-stone-600';
-        } else if (gameState.phase === 'timer') {
-          statusText = '自由交流試探中';
-          boxStyle = 'text-amber-900 font-bold';
-        } else if (gameState.phase === 'cell_judgement') {
-          if (p.answered) {
-            statusText = '已鎖定花式 ✓';
-            boxStyle = 'text-amber-900 font-black';
-          } else {
-            statusText = '選擇花式中...';
-            boxStyle = 'text-red-800 font-bold animate-pulse';
-          }
-        } else if (gameState.phase === 'settled') {
-          statusText = '本輪生存 ✓';
-          boxStyle = 'text-emerald-900 font-black';
-        } else if (gameState.phase === 'game_over') {
-          statusText = p.role === 'wolf' ? '♥ 紅心J' : `${p.cardLabel}`;
-          boxStyle = p.role === 'wolf' ? 'text-red-700 font-black' : 'text-emerald-900 font-black';
+      // 1. 囚犯視角
+      const me = gameState.players.find(p => p.uid === myUid) || gameState.players[0];
+      if (me) {
+        document.getElementById('player-name-label').textContent = me.name;
+        const rolePill = document.getElementById('player-role-pill');
+        rolePill.textContent = me.isJack ? '♥ 紅心 J 陣營' : '🃏 普通牌陣營';
+        rolePill.className = me.isJack
+          ? 'px-2.5 py-0.5 rounded-full text-xs font-black bg-red-950 border border-red-500 text-red-300'
+          : 'px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-950 border border-emerald-500 text-emerald-300';
+
+        document.getElementById('player-eliminated-box').classList.toggle('hidden', !me.eliminated);
+        document.getElementById('player-guess-box').classList.toggle('hidden', me.eliminated);
+
+        const lockBtn = document.getElementById('btn-lock-suit');
+        if (lockBtn) {
+          lockBtn.disabled = me.locked || gameState.phase !== 'guessing';
+          lockBtn.textContent = me.locked ? `✅ 已鎖定宣告 [${me.guess}]` : '🔒 鎖定本回合花式宣告';
         }
 
-        const cardContainerClass = p.eliminated
-          ? 'bg-zinc-900/95 border-zinc-700/80 opacity-30 grayscale contrast-75 brightness-75 scale-[0.98]'
-          : 'bg-[#072216]/90 border-emerald-700/60 shadow-lg';
-
-        const innerBoxClass = p.eliminated
-          ? 'bg-zinc-800 border-2 border-zinc-700 text-zinc-500'
-          : 'beige-card-box';
-
-        return `
-          <div class="p-3 rounded-2xl border ${cardContainerClass} flex flex-col items-center text-center transition-all duration-500 relative overflow-hidden">
-            <span class="text-[11px] font-number ${p.eliminated ? 'text-zinc-500' : 'text-emerald-400/80'}">CELL #${p.id + 1}</span>
-            <div class="text-base sm:text-xl font-black ${p.eliminated ? 'text-zinc-400 line-through' : 'text-white'} truncate w-full my-1">${p.name}</div>
-            <div class="${innerBoxClass} w-full py-2.5 px-2 rounded-sm mt-1">
-              <span class="text-xs sm:text-sm ${boxStyle}">${statusText}</span>
+        const othersGrid = document.getElementById('player-others-grid');
+        othersGrid.innerHTML = gameState.players.filter(p => p.id !== me.id).map(p => {
+          const isRed = p.suit === '♥' || p.suit === '♦';
+          return `
+            <div class="p-3 rounded-xl border ${p.eliminated ? 'bg-zinc-950/60 border-zinc-800 opacity-35 grayscale' : 'bg-zinc-900 border-zinc-700'} text-center">
+              <div class="text-xs font-bold text-white truncate">${p.name}</div>
+              <div class="text-3xl font-black my-1.5 ${p.eliminated ? 'text-zinc-600' : isRed ? 'text-red-500' : 'text-white'}">
+                ${p.eliminated ? 'OUT' : p.suit}
+              </div>
+              <div class="text-[10px] ${p.locked ? 'text-emerald-400 font-bold' : 'text-zinc-500'}">
+                ${p.eliminated ? '已淘汰' : p.locked ? '已鎖定' : '討論中'}
+              </div>
             </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderHostView() {
-      const alivePlayers = gameState.players.filter(p => !p.eliminated);
-      document.getElementById('host-round-num').textContent = gameState.round;
-      document.getElementById('host-alive-count').textContent = alivePlayers.length;
-      document.getElementById('host-timer-text').textContent = formatTimeMMSS(gameState.secondsLeft);
-
-      const dealBtn = document.getElementById('btn-host-deal-suits');
-      if (dealBtn) {
-        const canDeal = gameState.phase === 'confirm_identity' || gameState.phase === 'awaiting_deal';
-        dealBtn.disabled = !canDeal;
-        dealBtn.textContent = canDeal ? '🃏 派發花式 (進入按準備)' : '🔒 本輪花式已鎖定';
+          `;
+        }).join('');
       }
 
-      const phaseMap = {
-        confirm_identity: '第 1 回合長按確認身份',
-        awaiting_deal: '花式已清空 · 等待按「派發花式」',
-        ready: '已派發花式 · 等待按準備',
-        timer: '8 分鐘自由討論計時中',
-        cell_judgement: '選擇花式中 (全員選完可按「結算」)',
-        settled: '本回合已結算 (可按「下一回合」)',
-        game_over: '遊戲結束'
-      };
-      document.getElementById('host-phase-label').textContent = phaseMap[gameState.phase] || gameState.phase;
-
-      const hostGrid = document.getElementById('host-players-grid');
-      hostGrid.innerHTML = gameState.players.map(p => {
-        const isWolf = p.role === 'wolf';
-        const suitChar = p.assignedSuit || '未派發';
-        const isRedSuit = suitChar === '♥' || suitChar === '♦';
-        let stepBadge = p.eliminated ? '💀 已淘汰 (觀眾模式)'
-          : gameState.phase === 'confirm_identity' ? (p.identityConfirmed ? '✅ 已確認身份' : '👁️ 未確認身份')
-          : gameState.phase === 'awaiting_deal' ? '🃏 等待主持人派發花式'
-          : gameState.phase === 'ready' ? (p.ready ? '✅ 已按準備' : '⏳ 未按準備')
-          : gameState.phase === 'timer' ? '🗣️ 自由討論中'
-          : gameState.phase === 'settled' ? `✅ 結算生存 (選:${p.selectedSuit})`
-          : p.answered ? `🔒 已選花式：${p.selectedSuit} (待結算)`
-          : '⚠️ 尚未選擇花式';
-
-        return `
-          <div class="p-3 rounded-xl border flex flex-col justify-between gap-2 ${p.eliminated ? 'bg-zinc-950/60 border-zinc-800 opacity-50 grayscale' : isWolf ? 'bg-red-950/25 border-red-700/70' : 'bg-zinc-900/90 border-zinc-800'}">
-            <div class="flex items-center justify-between gap-1">
-              <span class="font-bold text-sm text-white truncate">#${p.id + 1} ${p.name}</span>
-              <span class="px-2 py-0.5 rounded text-[10px] font-black ${p.eliminated ? 'bg-zinc-800 text-zinc-400' : isWolf ? 'bg-red-600 text-white' : 'bg-emerald-900 text-emerald-300'}">
-                ${p.eliminated ? '已淘汰 · 封存' : isWolf ? '♥紅心J' : p.cardLabel}
-              </span>
-            </div>
-            <div class="flex items-center justify-between bg-zinc-950 px-3 py-2 rounded-lg border border-zinc-800">
-              <span class="text-[11px] text-zinc-400">本輪花式：</span>
-              <span class="text-xl font-black ${p.eliminated ? 'text-zinc-600' : isRedSuit ? 'text-red-500' : 'text-white'}">${p.eliminated ? '—' : suitChar}</span>
-            </div>
-            <div class="text-sm sm:text-base font-black text-center text-amber-300 pt-0.5">${stepBadge}</div>
+      // 2. 大螢幕視角（隱藏花式）
+      const projGrid = document.getElementById('proj-players-grid');
+      projGrid.innerHTML = gameState.players.map(p => `
+        <div class="p-4 rounded-2xl border ${p.eliminated ? 'bg-zinc-950/60 border-zinc-800 opacity-35 grayscale' : p.locked ? 'bg-zinc-900 border-emerald-500/70' : 'bg-zinc-900/80 border-zinc-700'} text-center">
+          <div class="text-xs font-number text-zinc-500">#${p.id + 1}</div>
+          <div class="text-base font-black text-white truncate mt-1">${p.name}</div>
+          <div class="my-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 font-number text-xl font-black ${p.eliminated ? 'text-red-600' : p.locked ? 'text-emerald-400' : 'text-zinc-500'}">
+            ${p.eliminated ? 'OUT' : p.locked ? 'LOCKED' : '...'}
           </div>
-        `;
-      }).join('');
-    }
-
-    function renderAiView() {
-      const list = document.getElementById('ai-status-list');
-      if (!list) return;
-      const ais = gameState.players.filter(p => p.isAi);
-      if (ais.length === 0) {
-        list.innerHTML = `<div class="col-span-2 text-xs text-zinc-500 text-center py-4">本局全為真人玩家，無 AI 角色。</div>`;
-        return;
-      }
-      list.innerHTML = ais.map(ai => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs ${ai.eliminated ? 'opacity-40 grayscale' : ''}">
-          <div>
-            <span class="font-bold text-white">${ai.name}</span>
-            ${ai.eliminated
-              ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] bg-zinc-800 text-zinc-500">已淘汰 · 封存</span>`
-              : `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] ${ai.role === 'wolf' ? 'bg-red-900 text-red-300' : 'bg-zinc-800 text-zinc-300'}">
-                  ${ai.role === 'wolf' ? '♥紅心J' : ai.cardLabel} · 花式:${ai.assignedSuit}
-                </span>`
-            }
-          </div>
-          <span class="font-bold text-amber-400">
-            ${ai.eliminated ? 'OUT' : ai.answered ? (ai.lastAnswerCorrect ? '已答對' : '已答錯') : ai.ready ? '已準備' : '等待中'}
-          </span>
+          <div class="text-[11px] text-zinc-400">${p.eliminated ? '已處決淘汰' : '存活中'}</div>
         </div>
       `).join('');
+
+      // 3. 獄長控台（完整顯示花式與紅心J身分）
+      const hostGrid = document.getElementById('host-players-grid');
+      hostGrid.innerHTML = gameState.players.map(p => {
+        const isRed = p.suit === '♥' || p.suit === '♦';
+        return `
+          <div class="p-3.5 rounded-2xl border ${p.eliminated ? 'bg-zinc-950/60 border-zinc-800 opacity-40 grayscale' : p.isJack ? 'bg-red-950/30 border-red-500/70' : 'bg-zinc-900 border-zinc-700'}">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-black text-white truncate">${p.name}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black ${p.isJack ? 'bg-red-600 text-white' : 'bg-zinc-800 text-zinc-300'}">
+                ${p.isJack ? '♥J' : '普通'}
+              </span>
+            </div>
+            <div class="flex items-center justify-between mt-3 pt-2 border-t border-zinc-800 text-xs">
+              <span>真實花式：<strong class="text-lg ${isRed ? 'text-red-500' : 'text-white'}">${p.suit}</strong></span>
+              <span>宣告：<strong class="text-amber-400">${p.locked ? p.guess : '未鎖定'}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
-    // ================= 13. 初始化與網址邀請參數偵測 =================
     (function init() {
-      try {
-        window.addEventListener('error', (event) => {
-          console.error('Runtime error caught:', event?.error || event?.message);
-        });
-
-        window.addEventListener('unhandledrejection', (event) => {
-          const reasonMsg = String(event?.reason?.message || event?.reason || '');
-          if (reasonMsg.includes('WebSocket') || reasonMsg.includes('SecurityError') || reasonMsg.includes('peerjs')) {
-            event.preventDefault();
-          }
-        });
-
-        window.addEventListener('storage', (ev) => {
-          if (!ev || !ev.key || !ev.key.startsWith('solitary_cell_msg_') || !ev.newValue) return;
-          try {
-            const parsed = JSON.parse(ev.newValue);
-            if (!parsed || parsed.senderUid === myPlayerUid) return;
-            if (parsed.targetUid && parsed.targetUid !== myPlayerUid) return;
-
-            if (lobbyState.isHost && localActiveRoomCode && ev.key.endsWith(localActiveRoomCode)) {
-              const virtualSession = {
-                conn: {
-                  open: true,
-                  send: (outData) => sendLocalChannelMessage({ ...outData, targetUid: parsed.uid, senderUid: myPlayerUid })
-                },
-                role: 'participant',
-                uid: parsed.uid || null,
-                name: parsed.name || ''
-              };
-              handleHostIncomingMessage(virtualSession, parsed);
-            } else if (!lobbyState.isHost && localActiveRoomCode && ev.key.endsWith(localActiveRoomCode)) {
-              handleClientIncomingMessage(parsed);
-            }
-          } catch (e) {}
-        });
-
-        const params = new URLSearchParams(window.location.search);
-        const requestedRoom = (params.get('request_room') || params.get('room') || '').trim().toUpperCase();
-        if (requestedRoom) {
-          const codeInput = document.getElementById('join-room-code-input');
-          const detectedCodeEl = document.getElementById('url-detected-code');
-          const bannerEl = document.getElementById('url-room-detected-banner');
-          if (codeInput) codeInput.value = requestedRoom;
-          if (detectedCodeEl) detectedCodeEl.textContent = requestedRoom;
-          if (bannerEl) bannerEl.classList.remove('hidden');
-        }
-      } catch (e) {}
+      const params = new URLSearchParams(window.location.search);
+      const reqRoom = (params.get('request_room') || params.get('room') || '').trim().toUpperCase();
+      if (reqRoom) {
+        document.getElementById('url-detected-code').textContent = reqRoom;
+        document.getElementById('join-room-code-input').value = reqRoom;
+        document.getElementById('url-room-detected-banner').classList.remove('hidden');
+      }
     })();
   </script>
 </body>
