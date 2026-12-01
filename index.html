@@ -194,5 +194,40 @@
     <div>提示：直接點選上方卡片即可進入對應遊戲；各遊戲大廳左下角均設有「返回遊戲選項」按鈕。</div>
   </footer>
 
+  <script>
+    // 確保在正常網站部署與預覽環境中，點擊卡片都能順利跳轉至對應遊戲頁面
+    (function setupGameCardNavigation() {
+      const links = document.querySelectorAll('a[href$=".html"]');
+      links.forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const targetHref = link.getAttribute('href');
+          if (!targetHref) return;
+
+          // 若處於預覽沙盒（srcdoc / blob / data URL 無法直接解析相對路徑檔案）
+          const isPreviewSandbox =
+            window.location.protocol === 'about:' ||
+            window.location.protocol === 'blob:' ||
+            window.location.protocol === 'data:' ||
+            window.location.href === 'about:srcdoc';
+
+          if (isPreviewSandbox) {
+            e.preventDefault();
+            // 通知父視窗或顯示提示，方便預覽環境切換右側檔案分頁
+            try {
+              window.parent.postMessage({ type: 'NAVIGATE_ARTIFACT', target: targetHref }, '*');
+            } catch (err) {}
+            const gameTitle = link.textContent.replace('進入', '').replace('→', '').trim();
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-zinc-900 border-2 border-emerald-500 text-emerald-300 text-xs sm:text-sm font-black shadow-2xl text-center';
+            toast.innerHTML = `已選擇 ${gameTitle}（目標檔案：<span class="text-amber-400 font-mono">${targetHref}</span>）<br><span class="text-[11px] text-zinc-400 font-normal">在正式網站部署時會直接跳轉；預覽模式下可直接點選上方檔案分頁檢視。</span>`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+          }
+          // 一般網站環境（http / https / file）則執行原生 <a href="solitary-cell.html"> 直接跳轉
+        });
+      });
+    })();
+  </script>
+
 </body>
 </html>
