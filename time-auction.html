@@ -62,7 +62,7 @@
       }
     }
 
-    /* 手機強制橫向電視投影模式（支援無需系統旋轉鎖定即可 16:9 滿版投屏） */
+    /* 手機強制橫向電視投影模式 */
     body.tv-landscape-cast #in-game-header {
       display: none !important;
     }
@@ -208,7 +208,7 @@
         </div>
       </div>
 
-      <!-- 步驟 2A：主持人等待室（顯示生成房號 + 即時入房玩家名單） -->
+      <!-- 步驟 2A：主持人等待室 -->
       <div id="lobby-step-waiting" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
         <div class="flex items-center justify-between">
           <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
@@ -245,7 +245,6 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <!-- 紅方席位 -->
             <div id="waiting-slot-red" class="p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-black text-red-400">🔴 紅色陣營席位</span>
@@ -254,7 +253,6 @@
               <div id="waiting-red-player-name" class="text-base font-black text-zinc-600 mt-2">尚未有玩家加入</div>
             </div>
 
-            <!-- 藍方席位 -->
             <div id="waiting-slot-blue" class="p-4 rounded-2xl bg-zinc-950 border border-dashed border-zinc-800 flex flex-col justify-between min-h-[88px]">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-black text-blue-400">🔵 藍色陣營席位</span>
@@ -271,7 +269,7 @@
         </button>
       </div>
 
-      <!-- 步驟 2B：玩家／協作主持人輸入房號驗證與參加者自訂隊名 -->
+      <!-- 步驟 2B：玩家／協作主持人輸入房號驗證 -->
       <div id="lobby-step-join" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
         <div class="flex items-center justify-between">
           <h2 id="join-step-title" class="text-xl font-black text-white">🎮 加入房間</h2>
@@ -287,13 +285,11 @@
             class="w-full px-4 py-4 rounded-2xl bg-zinc-950 border-2 border-zinc-700 focus:border-emerald-500 text-center font-number text-3xl font-black tracking-[0.25em] text-amber-400 uppercase focus:outline-none" />
         </div>
 
-        <!-- 房間驗證失敗警告橫幅 -->
         <div id="join-warning-box" class="hidden p-3.5 rounded-2xl bg-red-950/90 border-2 border-red-500 text-red-200 text-xs sm:text-sm font-bold flex items-start gap-2.5">
           <span class="text-lg leading-none">⚠️</span>
           <span id="join-warning-text">找不到此房間號碼！請確認主持人已建立房間並輸入正確的 4 位數代碼。</span>
         </div>
 
-        <!-- 玩家選隊與自己改名區 -->
         <div id="player-team-select-box" class="space-y-4">
           <label class="block text-xs font-bold text-zinc-400 uppercase tracking-wider">選擇所屬陣營並輸入你的名稱</label>
           <div class="grid grid-cols-2 gap-3">
@@ -374,7 +370,6 @@
         </div>
       </div>
 
-      <!-- 自己真實剩餘時間（不顯示分數） -->
       <div class="p-5 rounded-2xl bg-zinc-950 border border-zinc-800 text-center">
         <div class="text-xs text-zinc-400 uppercase tracking-widest mb-1">我方真實剩餘時間（僅自己可見）</div>
         <div id="player-own-remaining" class="font-number text-4xl sm:text-5xl font-black text-amber-400 tracking-wider">
@@ -387,7 +382,6 @@
         <div class="text-[11px] text-zinc-500 mt-2">比數與得標公開時間請觀看現場投影大螢幕</div>
       </div>
 
-      <!-- 0.0 秒不競技宣告開關 -->
       <label class="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 cursor-pointer">
         <div>
           <div class="text-xs sm:text-sm font-bold text-white">🏳️ 本回合宣告「不競技 (0.0 秒)」</div>
@@ -398,12 +392,10 @@
       </label>
     </div>
 
-    <!-- 中央狀態提示 -->
     <div id="player-status-banner" class="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 text-center text-sm sm:text-base font-bold text-amber-300">
       請雙方同時按實下方按鈕開始本回合
     </div>
 
-    <!-- 參加者大面積按實競投按鈕 -->
     <button id="holdButton" type="button"
       class="hold-pad w-full min-h-[180px] sm:min-h-[210px] py-10 sm:py-14 rounded-3xl bg-gradient-to-b from-red-600 to-red-800 border-2 border-red-400/60 text-white shadow-2xl flex flex-col items-center justify-center gap-2">
       <span id="hold-btn-main-text" class="text-2xl sm:text-3xl font-black tracking-wider">按實開始競投</span>
@@ -411,7 +403,7 @@
     </button>
   </main>
 
-  <!-- ================= VIEW 2: 投影大螢幕（自適應手機打橫全螢幕免捲動） ================= -->
+  <!-- ================= VIEW 2: 投影大螢幕 ================= -->
   <main id="view-projector" class="hidden flex-1 w-full max-w-[1600px] mx-auto p-2 sm:p-3 flex flex-col justify-between gap-2 min-h-[calc(100dvh-56px)] max-h-[calc(100dvh-56px)] overflow-hidden">
     <div class="glass-panel rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-2 shrink-0">
@@ -439,7 +431,6 @@
     </div>
 
     <div class="flex-1 grid grid-cols-12 gap-2 sm:gap-3 items-stretch min-h-0 overflow-hidden">
-      <!-- 左側紅色隊伍 -->
       <div id="proj-card-red" class="col-span-4 rounded-2xl bg-gradient-to-b from-red-950/75 via-red-950/35 to-zinc-950 border-2 border-red-600/80 p-2.5 sm:p-4 flex flex-col justify-between min-h-0">
         <div class="flex items-center justify-between gap-1 shrink-0">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -463,7 +454,6 @@
         </div>
       </div>
 
-      <!-- 中央：R1–R19 逐回合得標紀錄 -->
       <div class="col-span-4 rounded-2xl bg-zinc-950/95 border border-zinc-800 p-2 sm:p-3 flex flex-col justify-between min-h-0 overflow-hidden">
         <div class="flex items-center justify-between border-b border-zinc-800 pb-1 mb-1 shrink-0">
           <span class="text-[10px] sm:text-xs font-black text-amber-400">📋 各回合得標紀錄 (R1–R19)</span>
@@ -476,7 +466,6 @@
         <div id="proj-history-grid" class="grid grid-cols-2 grid-rows-10 gap-1 flex-1 min-h-0"></div>
       </div>
 
-      <!-- 右側藍色隊伍 -->
       <div id="proj-card-blue" class="col-span-4 rounded-2xl bg-gradient-to-b from-blue-950/75 via-blue-950/35 to-zinc-950 border-2 border-blue-600/80 p-2.5 sm:p-4 flex flex-col justify-between min-h-0">
         <div class="flex items-center justify-between gap-1 shrink-0">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -504,7 +493,6 @@
 
   <!-- ================= VIEW 3: 主持人／協作主持人後台控台 ================= -->
   <main id="view-host" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
-    <!-- 房間代碼與專屬邀請連結區 -->
     <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div>
         <div class="text-xs text-zinc-400">當前房間代碼（請提供給玩家與協作主持輸入）</div>
@@ -525,7 +513,6 @@
       </div>
     </div>
 
-    <!-- 雙方即時入房狀態與機密數據監控 -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="glass-panel rounded-2xl p-4 border-2 border-red-700/60 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -578,7 +565,6 @@
       </div>
     </div>
 
-    <!-- 場控操作按鈕列 -->
     <div class="glass-panel rounded-2xl p-4 border border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex flex-wrap gap-2">
         <button id="btn-host-unlock-next" type="button" onclick="hostUnlockNextRound()"
@@ -608,7 +594,6 @@
       </button>
     </div>
 
-    <!-- 主持人：各回合得標與公開剩餘時間紀錄 -->
     <div class="glass-panel rounded-2xl p-4 border border-zinc-800 space-y-2.5">
       <div class="flex items-center justify-between">
         <span class="text-xs sm:text-sm font-black text-amber-400">📋 各回合得標與公開剩餘時間紀錄 (R1–R19)</span>
@@ -750,12 +735,10 @@
       };
     }
 
-    // 處理參賽玩家入房或斷線後重連歸隊（並解除凍結）
     function handleTeamJoinedOrReconnectedOnHost(teamKey, incomingName) {
       if (!gameState || (teamKey !== 'red' && teamKey !== 'blue')) return;
       const wasJoined = Boolean(gameState[teamKey].joined);
       gameState[teamKey].joined = true;
-      // 僅在尚未設定名稱（首次入房）時接受名稱，入房後鎖定不再修改
       if (!wasJoined && incomingName && String(incomingName).trim()) {
         gameState[teamKey].name = String(incomingName).trim();
       }
@@ -792,7 +775,6 @@
       renderAllUI();
     }
 
-    // 僅在參賽玩家（紅／藍方）斷線時觸發全場凍結與 10 分鐘重連倒數
     function handleTeamDisconnectedOnHost(teamKey) {
       if (!gameState || (teamKey !== 'red' && teamKey !== 'blue')) return;
       if (disconnectedTeamsMap[teamKey]) return;
@@ -969,7 +951,7 @@
       }
     }
 
-    // 客戶端背景嘗試重連主持人（主持/協作主持斷線時絕不凍結或不彈回大廳）
+    // 客戶端背景嘗試重連主持人（主持／協作主持斷線時絕不凍結畫面，也不會彈任何人走）
     function scheduleClientHostReconnect(code) {
       if (session.role === 'host' || !code) return;
       if (hostReconnectTimer) return;
@@ -981,7 +963,9 @@
           if (savedRaw) {
             const parsed = JSON.parse(savedRaw);
             if (parsed) {
+              parsed.freezeState = null;
               gameState = parsed;
+              clearFreezeOverlay();
               renderAllUI();
             }
           }
@@ -1066,7 +1050,7 @@
             localStorage.setItem(`ta_hb_${session.roomCode}_${session.team}`, String(now));
           } catch (e) {}
         } else if (session.role === 'host') {
-          // 僅監測參賽玩家（紅／藍方）連線狀態；協作主持或非玩家斷線不會凍結或彈回大廳
+          // 僅監測參賽玩家（紅／藍方）連線狀態；主持或協作主持斷線不會凍結或彈走任何裝置
           ['red', 'blue'].forEach(tKey => {
             if (!gameState[tKey] || !gameState[tKey].joined) return;
             try {
@@ -1233,7 +1217,6 @@
       openJoinAsPlayer();
     }
 
-    // 根據房間目前佔用情況，自動鎖定已被佔用的陣營並強制另一人只能選剩餘空位
     function applyJoinSeatLockUI() {
       const joinStepEl = document.getElementById('lobby-step-join');
       if (!joinStepEl || joinStepEl.classList.contains('hidden')) return;
@@ -1356,7 +1339,6 @@
       applyJoinSeatLockUI();
     }
 
-    // 主持人點擊「主持人開房」直接產生 4 位數房號並進入等待室
     function confirmHostCreateRoom() {
       cleanupNetwork();
       const code = generateRoomCode4();
@@ -1407,15 +1389,15 @@
                 return;
               }
               if (msg.type === 'REGISTER_PARTICIPANT') {
-                peerMeta.role = msg.role || 'player';
-                peerMeta.team = msg.team || null;
+                peerMeta.role = msg.role || null;
+                peerMeta.team = (msg.role === 'player' && (msg.team === 'red' || msg.team === 'blue')) ? msg.team : null;
                 if (peerMeta.role === 'player' && peerMeta.team) {
                   handleTeamJoinedOrReconnectedOnHost(peerMeta.team, msg.teamName);
                 }
                 return;
               }
               if (msg.type === 'CLIENT_SYNC') {
-                if (msg.sourceTeam) {
+                if (msg.sourceTeam === 'red' || msg.sourceTeam === 'blue') {
                   peerMeta.role = 'player';
                   peerMeta.team = msg.sourceTeam;
                   teamLastHeartbeat[msg.sourceTeam] = Date.now();
@@ -1423,7 +1405,7 @@
                 applyRemoteMergeToHostState(msg);
               }
             });
-            // 僅當已註冊為參賽玩家（red/blue）斷線時觸發全場凍結；主持或協作主持斷線不凍結
+            // 僅當已確認為參賽玩家（red/blue）斷線時觸發全場凍結；主持或協作主持斷線絕不凍結或不彈走任何裝置
             const onConnDrop = () => {
               taHostConnections = taHostConnections.filter(c => c.conn !== conn);
               if (peerMeta.role === 'player' && (peerMeta.team === 'red' || peerMeta.team === 'blue')) {
@@ -1517,7 +1499,6 @@
       showToast(`🚀 已進入主持控台（房號 #${gameState.roomCode}）`, 'success');
     }
 
-    // 參加者／協作主持人嚴格驗證：主持人必須已開房且房號完全相同才放行
     function confirmJoinWithRoomValidation() {
       clearJoinWarning();
       const rawCode = (document.getElementById('join-room-input')?.value || '').trim().toUpperCase();
@@ -2331,7 +2312,7 @@
       if (document.body.classList.contains('tv-landscape-cast')) {
         document.body.classList.remove('tv-landscape-cast');
       }
-      // 僅在參賽玩家（red/blue）離開時通知主持人凍結全場；主持或協作主持離開不會凍結或影響他人
+      // 僅在參賽玩家（red/blue）離開時通知主持人凍結全場；主持或協作主持離開不會凍結或彈走任何裝置
       if (session.role === 'player' && session.roomCode && session.team) {
         if (taClientConn && taClientConn.open) {
           try { taClientConn.send({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
@@ -2358,7 +2339,9 @@
     function renderAllUI() {
       if (!gameState) return;
       const now = Date.now();
-      syncFreezeStateFromSnapshot(gameState.freezeState);
+      if (session.role !== 'cohost') {
+        syncFreezeStateFromSnapshot(gameState.freezeState);
+      }
 
       if (!document.getElementById('lobby-step-waiting').classList.contains('hidden')) {
         renderWaitingRoomUI();
