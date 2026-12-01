@@ -78,57 +78,83 @@
       box-shadow: 0 0 18px rgba(220, 38, 38, 0.6);
     }
 
-    /* 手機打橫時自動放大頭像並填滿整個螢幕高度，確保全員卡片與答案框完整顯示不需捲動 */
+    /* iPhone 手機打橫時自動一屏完整顯示（頂部列 + 全員卡片 + 底部答案框與平均數，免捲動無裁切） */
     @media (orientation: landscape) and (max-height: 540px) {
       #game-main-header {
-        padding-top: 0.25rem !important;
-        padding-bottom: 0.25rem !important;
+        padding-top: 0.2rem !important;
+        padding-bottom: 0.2rem !important;
       }
       #view-projector {
-        padding: 0.4rem 0.75rem !important;
+        padding: 0.28rem 0.6rem !important;
         margin-top: 0 !important;
         margin-bottom: 0 !important;
-        height: calc(100dvh - 42px) !important;
-        max-height: calc(100dvh - 42px) !important;
+        height: calc(100dvh - 38px) !important;
+        max-height: calc(100dvh - 38px) !important;
         overflow: hidden !important;
         border-radius: 0 !important;
+        justify-content: space-between !important;
+      }
+      #proj-top-bar {
+        margin-bottom: 0.1rem !important;
       }
       #view-projector #proj-players-grid {
         flex: 1 1 auto !important;
         align-items: center !important;
-        gap: 0.65rem !important;
+        gap: 0.45rem !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
+        min-height: 0 !important;
       }
       #view-projector .proj-card-header {
-        max-width: min(19vw, 31dvh, 190px) !important;
-        min-height: 22px !important;
-        margin-bottom: 0.2rem !important;
+        max-width: min(15vw, 24dvh, 145px) !important;
+        min-height: 18px !important;
+        margin-bottom: 0.12rem !important;
+      }
+      #view-projector .proj-card-header span {
+        font-size: clamp(0.75rem, 3.2dvh, 1.05rem) !important;
       }
       #view-projector .proj-card-avatar {
-        max-width: min(19vw, 31dvh, 190px) !important;
+        max-width: min(15vw, 24dvh, 145px) !important;
       }
       #view-projector .proj-card-name {
-        font-size: clamp(0.85rem, 2.2vw, 1.25rem) !important;
-        margin-top: 0.2rem !important;
+        font-size: clamp(0.75rem, 1.9vw, 1.05rem) !important;
+        margin-top: 0.12rem !important;
+        line-height: 1.1 !important;
       }
       #view-projector .proj-card-box {
-        max-width: min(19vw, 31dvh, 190px) !important;
-        height: clamp(2.2rem, 9dvh, 3.2rem) !important;
-        margin-top: 0.2rem !important;
+        max-width: min(15vw, 24dvh, 145px) !important;
+        height: clamp(1.75rem, 7.5dvh, 2.5rem) !important;
+        margin-top: 0.12rem !important;
+      }
+      #view-projector .proj-card-box span {
+        font-size: clamp(0.95rem, 4.2dvh, 1.45rem) !important;
       }
       #view-projector .proj-footer-box {
-        margin-top: 0.15rem !important;
-        padding-top: 0.1rem !important;
+        margin-top: 0.1rem !important;
+        padding-top: 0.05rem !important;
+        flex-shrink: 0 !important;
+      }
+      #view-projector #proj-notice-display {
+        margin-bottom: 0.1rem !important;
+        min-height: 14px !important;
+        font-size: 0.68rem !important;
+        line-height: 1.15 !important;
+      }
+      #view-projector #proj-answer-label {
+        font-size: 1.15rem !important;
       }
       #view-projector #proj-target-display {
-        font-size: clamp(1.5rem, 5dvh, 2.2rem) !important;
-        padding: 0.15rem 1.35rem !important;
-        min-width: 120px !important;
+        font-size: clamp(1.25rem, 4.5dvh, 1.85rem) !important;
+        padding: 0.1rem 1.1rem !important;
+        min-width: 110px !important;
+      }
+      #view-projector #proj-avg-row {
+        margin-top: 0.1rem !important;
+        font-size: 0.65rem !important;
       }
     }
 
-    /* 手機強制橫向電視投影模式（即使直拿手機亦可 16:9 滿版投屏，頭像飽滿放大） */
+    /* 手機強制橫向電視投影模式（直拿手機亦可 16:9 滿版投屏，所有資訊一屏完整可見） */
     body.tv-landscape-cast #game-main-header {
       display: none !important;
     }
@@ -140,43 +166,68 @@
       max-width: none !important;
       max-height: none !important;
       margin: 0 !important;
-      padding: 0.55rem 0.9rem !important;
+      padding: 0.4rem 0.75rem !important;
       border-radius: 0 !important;
       z-index: 80 !important;
       overflow: hidden !important;
+      justify-content: space-between !important;
+    }
+    body.tv-landscape-cast #proj-top-bar {
+      margin-bottom: 0.12rem !important;
     }
     body.tv-landscape-cast #view-projector #proj-players-grid {
       flex: 1 1 auto !important;
       align-items: center !important;
-      gap: 0.75rem !important;
+      gap: 0.55rem !important;
       padding-top: 0 !important;
       padding-bottom: 0 !important;
+      min-height: 0 !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-header {
-      max-width: min(18vw, 32dvh, 210px) !important;
-      min-height: 24px !important;
-      margin-bottom: 0.2rem !important;
+      max-width: min(15vw, 25dvh, 160px) !important;
+      min-height: 20px !important;
+      margin-bottom: 0.15rem !important;
+    }
+    body.tv-landscape-cast #view-projector .proj-card-header span {
+      font-size: clamp(0.8rem, 3.4dvh, 1.15rem) !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-avatar {
-      max-width: min(18vw, 32dvh, 210px) !important;
+      max-width: min(15vw, 25dvh, 160px) !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-name {
-      font-size: clamp(0.95rem, 2.1vw, 1.35rem) !important;
-      margin-top: 0.25rem !important;
+      font-size: clamp(0.8rem, 1.9vw, 1.1rem) !important;
+      margin-top: 0.15rem !important;
+      line-height: 1.1 !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-box {
-      max-width: min(18vw, 32dvh, 210px) !important;
-      height: clamp(2.4rem, 9.5dvh, 3.5rem) !important;
-      margin-top: 0.25rem !important;
+      max-width: min(15vw, 25dvh, 160px) !important;
+      height: clamp(1.9rem, 8dvh, 2.75rem) !important;
+      margin-top: 0.15rem !important;
+    }
+    body.tv-landscape-cast #view-projector .proj-card-box span {
+      font-size: clamp(1rem, 4.4dvh, 1.55rem) !important;
     }
     body.tv-landscape-cast #view-projector .proj-footer-box {
-      margin-top: 0.2rem !important;
-      padding-top: 0.15rem !important;
+      margin-top: 0.12rem !important;
+      padding-top: 0.08rem !important;
+      flex-shrink: 0 !important;
+    }
+    body.tv-landscape-cast #view-projector #proj-notice-display {
+      margin-bottom: 0.12rem !important;
+      min-height: 15px !important;
+      font-size: 0.72rem !important;
+    }
+    body.tv-landscape-cast #view-projector #proj-answer-label {
+      font-size: 1.25rem !important;
     }
     body.tv-landscape-cast #view-projector #proj-target-display {
-      font-size: clamp(1.65rem, 5.5dvh, 2.5rem) !important;
-      padding: 0.2rem 1.5rem !important;
-      min-width: 130px !important;
+      font-size: clamp(1.35rem, 4.8dvh, 2rem) !important;
+      padding: 0.12rem 1.2rem !important;
+      min-width: 115px !important;
+    }
+    body.tv-landscape-cast #view-projector #proj-avg-row {
+      margin-top: 0.12rem !important;
+      font-size: 0.68rem !important;
     }
     @media (orientation: portrait) {
       body.tv-landscape-cast #view-projector {
@@ -192,7 +243,7 @@
       body.tv-landscape-cast #view-projector .proj-card-header,
       body.tv-landscape-cast #view-projector .proj-card-avatar,
       body.tv-landscape-cast #view-projector .proj-card-box {
-        max-width: min(18dvh, 32vw, 200px) !important;
+        max-width: min(15dvh, 25vw, 155px) !important;
       }
     }
   </style>
@@ -596,7 +647,7 @@
       <polygon points="560,670 640,670 600,610" fill="none" stroke="#9ca3af" stroke-width="2.5" />
     </svg>
 
-    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-3">
+    <div id="proj-top-bar" class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-3 shrink-0">
       <div class="flex items-center gap-2.5">
         <div class="px-3.5 py-1 rounded bg-zinc-900/90 border border-zinc-600 font-number font-black text-lg sm:text-xl text-white">
           ROUND <span id="proj-round-num">1</span>
@@ -625,17 +676,17 @@
 
     <div id="proj-players-grid" class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 my-auto py-2"></div>
 
-    <div class="proj-footer-box relative z-10 mt-4 pt-3 flex flex-col items-center">
+    <div class="proj-footer-box relative z-10 mt-4 pt-3 flex flex-col items-center shrink-0">
       <div id="proj-notice-display" class="text-xs sm:text-sm font-bold text-amber-300 mb-2 text-center min-h-[20px]">
         等待所有存活參賽者完成鎖定
       </div>
       <div class="flex items-center justify-center gap-4">
-        <span class="text-2xl sm:text-4xl font-black text-white tracking-[0.25em]">答 案</span>
+        <span id="proj-answer-label" class="text-2xl sm:text-4xl font-black text-white tracking-[0.25em]">答 案</span>
         <div id="proj-target-display" class="beige-card-box font-number text-3xl sm:text-5xl font-black px-8 sm:px-12 py-2.5 sm:py-3 rounded-sm min-w-[150px] sm:min-w-[200px] text-center">
           ??.??
         </div>
       </div>
-      <div class="text-[11px] font-number text-zinc-400 mt-2">
+      <div id="proj-avg-row" class="text-[11px] font-number text-zinc-400 mt-2">
         有效數字平均數：<span id="proj-avg-display" class="text-zinc-200 font-bold">--.--</span>
       </div>
     </div>
@@ -1347,15 +1398,15 @@
 
       if (data.type === 'SYNC_STATE') {
         if (data.status === 'closed') {
-          showToast('主持人已關閉房間，全員返回大廳', 'warning');
+          const lobbyEl = document.getElementById('view-lobby');
+          const isCurrentlyInLobby = lobbyEl ? !lobbyEl.classList.contains('hidden') : false;
+          if (!isCurrentlyInLobby) {
+            showToast('📡 主持端連線已中斷，目前畫面與進度已保留（不會凍結或彈出大廳）', 'info');
+            return;
+          }
+          showToast('主持人已關閉等待室', 'warning');
           cleanupPeerNetwork();
           clearDisconnectState();
-          document.getElementById('game-main-header').classList.add('hidden');
-          ['view-player', 'view-projector', 'view-host', 'view-ai'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.classList.add('hidden');
-          });
-          document.getElementById('view-lobby').classList.remove('hidden');
           backToLobbySelect();
           return;
         }
@@ -1865,7 +1916,7 @@
             const role = session.role;
             hostPeerSessions = hostPeerSessions.filter(s => s.conn !== conn);
             if (role === 'cohost') {
-              showToast(`👑 主持裝置「${session.name || '副主持'}」已斷線`, 'info');
+              showToast(`🎙️ 協作主持「${session.name || '副主持'}」已離線（不影響比賽進行）`, 'info');
             } else if (boundUid) {
               removeParticipantByUid(boundUid, '已斷線離開房間');
             }
@@ -2069,7 +2120,7 @@
                 const headerEl = document.getElementById('game-main-header');
                 const waitingEl = document.getElementById('lobby-step-waiting');
                 if (waitingEl && !waitingEl.classList.contains('hidden')) {
-                  showToast('👑 主持人已離開房間，全員返回遊戲大廳', 'warning');
+                  showToast('👑 主持人已離開等待室，返回遊戲大廳', 'warning');
                   cleanupPeerNetwork();
                   lobbyState.isHost = false;
                   lobbyState.isCoHostClient = false;
@@ -2077,7 +2128,7 @@
                   lobbyState.roomCode = '';
                   backToLobbySelect();
                 } else if (headerEl && !headerEl.classList.contains('hidden')) {
-                  simulateDisconnect();
+                  showToast('📡 與主持端連線已中斷（不影響比賽進行，亦不會凍結或彈出大廳）', 'info');
                 }
               });
 
@@ -2370,9 +2421,7 @@
 
     function returnToLobby() {
       if (sendCoHostAction('RETURN_LOBBY')) return;
-      if (lobbyState.isHost && !lobbyState.isCoHostClient) {
-        broadcastStateToAllClients('closed');
-      } else if (clientConnection && clientConnection.open) {
+      if (clientConnection && clientConnection.open) {
         try {
           clientConnection.send({ type: 'LEAVE_LOBBY', uid: myPlayerUid });
         } catch (e) {}
@@ -2523,9 +2572,7 @@
     }
 
     function leaveFromFreezeOverlay() {
-      if (lobbyState.isHost && !lobbyState.isCoHostClient) {
-        broadcastStateToAllClients('closed');
-      } else if (clientConnection && clientConnection.open) {
+      if (clientConnection && clientConnection.open) {
         try {
           clientConnection.send({ type: 'LEAVE_LOBBY', uid: myPlayerUid });
         } catch (e) {}
