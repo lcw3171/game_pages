@@ -76,37 +76,80 @@
       animation: pulseGlow 1.6s infinite;
     }
 
-    /* 手機自然橫屏投影免捲動自適應 */
+    /* iPhone 手機橫屏投影免捲動自適應（確保一屏完整容納頂部狀態列、中央計時器、2x5 十人卡片與底部資訊列） */
     @media (orientation: landscape) and (max-height: 540px) {
       #game-main-header {
-        padding-top: 0.25rem;
-        padding-bottom: 0.25rem;
+        padding-top: 0.2rem;
+        padding-bottom: 0.2rem;
       }
       #view-projector {
-        margin-top: 0;
-        margin-bottom: 0;
-        padding: 0.35rem 0.65rem;
-        height: calc(100dvh - 42px);
-        max-height: calc(100dvh - 42px);
-        border-radius: 0;
-        justify-content: space-between;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        padding: 0.3rem 0.65rem !important;
+        height: calc(100dvh - 38px) !important;
+        max-height: calc(100dvh - 38px) !important;
+        border-radius: 0 !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+      }
+      #proj-top-bar {
+        margin-bottom: 0.1rem !important;
+      }
+      #proj-timer-wrap {
+        margin-top: 0 !important;
+        margin-bottom: 0.1rem !important;
+      }
+      #proj-timer-label {
+        font-size: 0.55rem !important;
+        margin-bottom: 0.1rem !important;
       }
       #proj-timer-display {
-        font-size: 2rem;
-        padding-top: 0.15rem;
-        padding-bottom: 0.15rem;
-        padding-left: 1.5rem;
-        padding-right: 1.5rem;
+        font-size: clamp(1.75rem, 6.2vh, 2.35rem) !important;
+        padding: 0.15rem 1.5rem !important;
       }
       #proj-notice-display {
-        margin-top: 0.2rem;
-        min-height: 16px;
-        font-size: 0.72rem;
+        margin-top: 0.15rem !important;
+        min-height: 14px !important;
+        font-size: 0.7rem !important;
+        line-height: 1.2 !important;
       }
       #proj-players-grid {
-        gap: 0.35rem;
-        padding-top: 0.15rem;
-        padding-bottom: 0.15rem;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.3rem 0.4rem !important;
+        padding-top: 0.1rem !important;
+        padding-bottom: 0.1rem !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+      }
+      .proj-cell-card {
+        padding: 0.22rem 0.35rem !important;
+        border-radius: 0.65rem !important;
+        justify-content: center !important;
+      }
+      .proj-cell-avatar {
+        width: clamp(24px, 6.5vh, 34px) !important;
+        height: clamp(24px, 6.5vh, 34px) !important;
+        border-radius: 0.45rem !important;
+        margin-bottom: 0.12rem !important;
+      }
+      .proj-cell-name {
+        font-size: 0.75rem !important;
+        line-height: 1.15 !important;
+        margin: 0 !important;
+      }
+      .proj-cell-status-box {
+        padding: 0.12rem 0.25rem !important;
+        margin-top: 0.15rem !important;
+      }
+      .proj-cell-status-text {
+        font-size: 0.65rem !important;
+        line-height: 1.1 !important;
+      }
+      #proj-bottom-bar {
+        margin-top: 0.1rem !important;
+        padding-top: 0.15rem !important;
+        font-size: 0.7rem !important;
       }
     }
 
@@ -126,6 +169,7 @@
       border-radius: 0 !important;
       z-index: 80 !important;
       justify-content: space-between !important;
+      overflow: hidden !important;
     }
     @media (orientation: portrait) {
       body.sc-tv-landscape #view-projector {
@@ -139,18 +183,62 @@
         transform-origin: center center !important;
       }
     }
+    body.sc-tv-landscape #proj-top-bar {
+      margin-bottom: 0.15rem !important;
+    }
+    body.sc-tv-landscape #proj-timer-wrap {
+      margin-top: 0 !important;
+      margin-bottom: 0.15rem !important;
+    }
+    body.sc-tv-landscape #proj-timer-label {
+      font-size: 0.6rem !important;
+      margin-bottom: 0.15rem !important;
+    }
     body.sc-tv-landscape #proj-timer-display {
-      font-size: 2.1rem !important;
+      font-size: 2.15rem !important;
       padding: 0.2rem 1.75rem !important;
     }
     body.sc-tv-landscape #proj-notice-display {
-      margin-top: 0.2rem !important;
+      margin-top: 0.15rem !important;
       min-height: 16px !important;
       font-size: 0.75rem !important;
     }
     body.sc-tv-landscape #proj-players-grid {
-      gap: 0.4rem !important;
-      padding: 0.2rem 0 !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.35rem 0.45rem !important;
+      padding: 0.15rem 0 !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+    }
+    body.sc-tv-landscape .proj-cell-card {
+      padding: 0.28rem 0.4rem !important;
+      border-radius: 0.75rem !important;
+      justify-content: center !important;
+    }
+    body.sc-tv-landscape .proj-cell-avatar {
+      width: 34px !important;
+      height: 34px !important;
+      border-radius: 0.5rem !important;
+      margin-bottom: 0.15rem !important;
+    }
+    body.sc-tv-landscape .proj-cell-name {
+      font-size: 0.8rem !important;
+      line-height: 1.15 !important;
+      margin: 0 !important;
+    }
+    body.sc-tv-landscape .proj-cell-status-box {
+      padding: 0.15rem 0.3rem !important;
+      margin-top: 0.18rem !important;
+    }
+    body.sc-tv-landscape .proj-cell-status-text {
+      font-size: 0.68rem !important;
+      line-height: 1.1 !important;
+    }
+    body.sc-tv-landscape #proj-bottom-bar {
+      margin-top: 0.15rem !important;
+      padding-top: 0.2rem !important;
+      font-size: 0.72rem !important;
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -578,7 +666,7 @@
     </svg>
 
     <!-- 頂部狀態列與 iPhone 橫向電視投影鍵 -->
-    <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-2">
+    <div id="proj-top-bar" class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
       <div class="flex items-center gap-2.5">
         <div class="px-4 py-1.5 rounded bg-zinc-900/90 border border-zinc-600 font-number font-black text-lg sm:text-2xl text-white">
           ROUND <span id="proj-round-num">1</span>
@@ -601,8 +689,8 @@
     </div>
 
     <!-- 中央大倒數計時器（加大尺寸顯示） -->
-    <div class="relative z-10 my-1.5 flex flex-col items-center justify-center">
-      <div class="text-xs sm:text-sm font-bold text-zinc-400 uppercase tracking-[0.3em] mb-1.5">SOLITARY CONFINEMENT TIMER</div>
+    <div id="proj-timer-wrap" class="relative z-10 my-1.5 flex flex-col items-center justify-center shrink-0">
+      <div id="proj-timer-label" class="text-xs sm:text-sm font-bold text-zinc-400 uppercase tracking-[0.3em] mb-1.5">SOLITARY CONFINEMENT TIMER</div>
       <div id="proj-timer-display" class="beige-card-box font-number text-6xl sm:text-8xl lg:text-9xl font-black px-12 sm:px-20 py-3.5 sm:py-5 rounded-sm tracking-widest shadow-2xl leading-none">
         08:00
       </div>
@@ -611,11 +699,11 @@
       </div>
     </div>
 
-    <!-- 10 位玩家牢房狀態格（放大每人 Icon 與名稱卡片） -->
-    <div id="proj-players-grid" class="relative z-10 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-5 my-auto py-2"></div>
+    <!-- 10 位玩家牢房狀態格（放大每人 Icon 與名稱卡片，手機橫屏自動 5x2 一屏滿版） -->
+    <div id="proj-players-grid" class="relative z-10 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-5 my-auto py-2 min-h-0"></div>
 
     <!-- 底部陣營戰況統計 -->
-    <div class="relative z-10 mt-2 pt-2.5 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-300">
+    <div id="proj-bottom-bar" class="relative z-10 mt-2 pt-2.5 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-zinc-300 shrink-0">
       <div>存活總人數：<strong id="proj-alive-total" class="font-number text-white text-base">10</strong> / 10 人</div>
       <div class="font-number text-zinc-400">ROOM #<span id="proj-room-code">----</span></div>
     </div>
@@ -1196,18 +1284,40 @@
     }
 
     // ================= 7. 核心遊戲邏輯 =================
-    function initialize10PlayersCards() {
-      const indices = Array.from({ length: ROOM_MAX_PLAYERS }, (_, i) => i);
-      for (let i = indices.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [indices[i], indices[j]] = [indices[j], indices[i]];
+    function secureRandomInt(maxExclusive) {
+      if (maxExclusive <= 1) return 0;
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        const arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return arr[0] % maxExclusive;
       }
-      const wolfSet = new Set(indices.slice(0, 3));
+      return Math.floor(Math.random() * maxExclusive);
+    }
+
+    function secureShuffleArray(list) {
+      const copy = list.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = secureRandomInt(i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function initialize10PlayersCards() {
+      // 每次入 game 皆使用高隨機度洗牌，從 10 位玩家中完全隨機抽出 3 人做「紅心J」，其餘 7 人隨機分配普通啤牌
+      const playerIndices = Array.from({ length: ROOM_MAX_PLAYERS }, (_, i) => i);
+      const shuffledIndices = secureShuffleArray(playerIndices);
+      const wolfSet = new Set(shuffledIndices.slice(0, 3));
+
+      const shuffledCivilianCards = secureShuffleArray(CIVILIAN_CARD_LABELS);
+      const shuffledAvatarOrders = secureShuffleArray(playerIndices);
       let civCardIdx = 0;
 
       gameState.players = lobbyState.joinedPlayers.map((lp, idx) => {
         const isWolf = wolfSet.has(idx);
-        const cardLabel = isWolf ? '♥ J（紅心J）' : CIVILIAN_CARD_LABELS[civCardIdx++ % CIVILIAN_CARD_LABELS.length];
+        const cardLabel = isWolf
+          ? '♥ J（紅心J）'
+          : shuffledCivilianCards[civCardIdx++ % shuffledCivilianCards.length];
         return {
           id: idx,
           uid: lp.uid || ('p_' + idx),
@@ -1222,7 +1332,7 @@
           selectedSuit: null,
           lastAnswerCorrect: null,
           eliminated: false,
-          avatar: createCellAvatarSvg(idx)
+          avatar: createCellAvatarSvg(shuffledAvatarOrders[idx])
         };
       });
     }
@@ -2861,12 +2971,12 @@
         const avatarUrl = p.avatar || createCellAvatarSvg(p.id);
 
         return `
-          <div class="p-3.5 sm:p-4 rounded-2xl ${cardContainerClass} flex flex-col items-center justify-between text-center transition-all duration-500 relative overflow-hidden">
+          <div class="proj-cell-card p-3.5 sm:p-4 rounded-2xl ${cardContainerClass} flex flex-col items-center justify-between text-center transition-all duration-500 relative overflow-hidden min-h-0">
             <img src="${avatarUrl}" alt="${p.name}"
-              class="w-16 h-16 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-2xl object-cover border-2 ${p.eliminated ? 'border-zinc-700' : 'border-emerald-400/70'} shadow-lg mb-2 shrink-0" />
-            <div class="text-lg sm:text-2xl font-black ${p.eliminated ? 'text-zinc-400 line-through' : 'text-white'} truncate w-full my-0.5">${p.name}</div>
-            <div class="${innerBoxClass} w-full py-2.5 sm:py-3 px-2.5 rounded-sm mt-1.5">
-              <span class="text-sm sm:text-base lg:text-lg ${boxStyle}">${statusText}</span>
+              class="proj-cell-avatar w-16 h-16 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-2xl object-cover border-2 ${p.eliminated ? 'border-zinc-700' : 'border-emerald-400/70'} shadow-lg mb-2 shrink-0" />
+            <div class="proj-cell-name text-lg sm:text-2xl font-black ${p.eliminated ? 'text-zinc-400 line-through' : 'text-white'} truncate w-full my-0.5">${p.name}</div>
+            <div class="proj-cell-status-box ${innerBoxClass} w-full py-2.5 sm:py-3 px-2.5 rounded-sm mt-1.5">
+              <span class="proj-cell-status-text text-sm sm:text-base lg:text-lg ${boxStyle}">${statusText}</span>
             </div>
           </div>
         `;
