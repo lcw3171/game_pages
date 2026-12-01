@@ -2320,9 +2320,11 @@
     });
 
     function enterPlayingViewAsParticipant(remoteGameState) {
-      const meCheck = (remoteGameState.players || []).find(p => p.uid === myUid);
+      const meCheck = (remoteGameState.players || []).find(p => p.uid === myPlayerUid);
       const lobbyMeCheck = lobbyState.joinedPlayers.find(p => p.uid === myPlayerUid);
-      if ((lobbyMeCheck && !lobbyMeCheck.nameConfirmed) || (meCheck && (!meCheck.name || meCheck.name.includes('(待改名)')))) {
+      const hasValidLobbyName = Boolean(lobbyMeCheck && lobbyMeCheck.name && !lobbyMeCheck.name.includes('(待改名)'));
+      const hasValidGameName = Boolean(meCheck && meCheck.name && !meCheck.name.includes('(待改名)'));
+      if (!hasValidLobbyName && !hasValidGameName) {
         showToast('⚠️ 你尚未設定顯示名稱，無法進入遊戲！', 'error');
         return;
       }
