@@ -16,6 +16,7 @@
       color: #f4f4f5;
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
     .font-title { font-family: 'Cinzel', 'Noto Sans TC', serif; }
     .font-number { font-family: 'JetBrains Mono', monospace; }
@@ -77,64 +78,57 @@
       box-shadow: 0 0 18px rgba(220, 38, 38, 0.6);
     }
 
-    /* 手機打橫時自動調整比例並保留底部答案框與平均數完整可見 */
+    /* 手機打橫時自動放大頭像並填滿整個螢幕高度，確保全員卡片與答案框完整顯示不需捲動 */
     @media (orientation: landscape) and (max-height: 540px) {
       #game-main-header {
-        padding-top: 0.2rem !important;
-        padding-bottom: 0.2rem !important;
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
       }
       #view-projector {
-        padding: 0.3rem 0.65rem !important;
+        padding: 0.4rem 0.75rem !important;
         margin-top: 0 !important;
         margin-bottom: 0 !important;
-        height: calc(100dvh - 38px) !important;
-        max-height: calc(100dvh - 38px) !important;
+        height: calc(100dvh - 42px) !important;
+        max-height: calc(100dvh - 42px) !important;
         overflow: hidden !important;
         border-radius: 0 !important;
       }
       #view-projector #proj-players-grid {
         flex: 1 1 auto !important;
-        min-height: 0 !important;
         align-items: center !important;
-        gap: 0.5rem !important;
+        gap: 0.65rem !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
       }
       #view-projector .proj-card-header {
-        max-width: min(17vw, 22dvh, 145px) !important;
-        min-height: 18px !important;
-        margin-bottom: 0.1rem !important;
+        max-width: min(19vw, 31dvh, 190px) !important;
+        min-height: 22px !important;
+        margin-bottom: 0.2rem !important;
       }
       #view-projector .proj-card-avatar {
-        max-width: min(17vw, 22dvh, 145px) !important;
+        max-width: min(19vw, 31dvh, 190px) !important;
       }
       #view-projector .proj-card-name {
-        font-size: clamp(0.78rem, 1.9vw, 1.05rem) !important;
-        margin-top: 0.1rem !important;
+        font-size: clamp(0.85rem, 2.2vw, 1.25rem) !important;
+        margin-top: 0.2rem !important;
       }
       #view-projector .proj-card-box {
-        max-width: min(17vw, 22dvh, 145px) !important;
-        height: clamp(1.75rem, 6.8dvh, 2.4rem) !important;
-        margin-top: 0.1rem !important;
+        max-width: min(19vw, 31dvh, 190px) !important;
+        height: clamp(2.2rem, 9dvh, 3.2rem) !important;
+        margin-top: 0.2rem !important;
       }
       #view-projector .proj-footer-box {
-        flex-shrink: 0 !important;
-        margin-top: 0.1rem !important;
-        padding-top: 0.05rem !important;
-      }
-      #view-projector #proj-notice-display {
-        margin-bottom: 0.1rem !important;
-        min-height: 14px !important;
-        font-size: 0.7rem !important;
+        margin-top: 0.15rem !important;
+        padding-top: 0.1rem !important;
       }
       #view-projector #proj-target-display {
-        font-size: clamp(1.2rem, 4.2dvh, 1.75rem) !important;
-        padding: 0.1rem 1rem !important;
-        min-width: 105px !important;
+        font-size: clamp(1.5rem, 5dvh, 2.2rem) !important;
+        padding: 0.15rem 1.35rem !important;
+        min-width: 120px !important;
       }
     }
 
-    /* 手機強制橫向電視投影模式 */
+    /* 手機強制橫向電視投影模式（即使直拿手機亦可 16:9 滿版投屏，頭像飽滿放大） */
     body.tv-landscape-cast #game-main-header {
       display: none !important;
     }
@@ -146,49 +140,43 @@
       max-width: none !important;
       max-height: none !important;
       margin: 0 !important;
-      padding: 0.35rem 0.75rem !important;
+      padding: 0.55rem 0.9rem !important;
       border-radius: 0 !important;
       z-index: 80 !important;
       overflow: hidden !important;
     }
     body.tv-landscape-cast #view-projector #proj-players-grid {
       flex: 1 1 auto !important;
-      min-height: 0 !important;
       align-items: center !important;
-      gap: 0.6rem !important;
+      gap: 0.75rem !important;
       padding-top: 0 !important;
       padding-bottom: 0 !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-header {
-      max-width: min(16vw, 24dvh, 160px) !important;
-      min-height: 20px !important;
-      margin-bottom: 0.12rem !important;
+      max-width: min(18vw, 32dvh, 210px) !important;
+      min-height: 24px !important;
+      margin-bottom: 0.2rem !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-avatar {
-      max-width: min(16vw, 24dvh, 160px) !important;
+      max-width: min(18vw, 32dvh, 210px) !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-name {
-      font-size: clamp(0.85rem, 1.9vw, 1.15rem) !important;
-      margin-top: 0.15rem !important;
+      font-size: clamp(0.95rem, 2.1vw, 1.35rem) !important;
+      margin-top: 0.25rem !important;
     }
     body.tv-landscape-cast #view-projector .proj-card-box {
-      max-width: min(16vw, 24dvh, 160px) !important;
-      height: clamp(1.85rem, 7.2dvh, 2.6rem) !important;
-      margin-top: 0.15rem !important;
+      max-width: min(18vw, 32dvh, 210px) !important;
+      height: clamp(2.4rem, 9.5dvh, 3.5rem) !important;
+      margin-top: 0.25rem !important;
     }
     body.tv-landscape-cast #view-projector .proj-footer-box {
-      flex-shrink: 0 !important;
-      margin-top: 0.15rem !important;
-      padding-top: 0.1rem !important;
-    }
-    body.tv-landscape-cast #view-projector #proj-notice-display {
-      margin-bottom: 0.12rem !important;
-      min-height: 16px !important;
+      margin-top: 0.2rem !important;
+      padding-top: 0.15rem !important;
     }
     body.tv-landscape-cast #view-projector #proj-target-display {
-      font-size: clamp(1.35rem, 4.5dvh, 1.95rem) !important;
-      padding: 0.12rem 1.2rem !important;
-      min-width: 115px !important;
+      font-size: clamp(1.65rem, 5.5dvh, 2.5rem) !important;
+      padding: 0.2rem 1.5rem !important;
+      min-width: 130px !important;
     }
     @media (orientation: portrait) {
       body.tv-landscape-cast #view-projector {
@@ -204,79 +192,17 @@
       body.tv-landscape-cast #view-projector .proj-card-header,
       body.tv-landscape-cast #view-projector .proj-card-avatar,
       body.tv-landscape-cast #view-projector .proj-card-box {
-        max-width: min(16dvh, 24vw, 155px) !important;
+        max-width: min(18dvh, 32vw, 200px) !important;
       }
-    }
-
-    /* 電腦端一鍵模擬手機橫屏 (844x390) 預覽框 */
-    body.mobile-landscape-sim {
-      background: #030304 !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-    }
-    body.mobile-landscape-sim #game-main-header {
-      display: none !important;
-    }
-    body.mobile-landscape-sim #view-projector {
-      width: min(96vw, 844px) !important;
-      height: min(88vh, 390px) !important;
-      max-width: 844px !important;
-      max-height: 390px !important;
-      margin: auto !important;
-      padding: 0.35rem 0.65rem !important;
-      border: 3px solid #f59e0b !important;
-      border-radius: 1.25rem !important;
-      box-shadow: 0 0 60px rgba(245, 158, 11, 0.35) !important;
-      overflow: hidden !important;
-    }
-    body.mobile-landscape-sim #view-projector #proj-players-grid {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      align-items: center !important;
-      gap: 0.45rem !important;
-      padding: 0 !important;
-    }
-    body.mobile-landscape-sim #view-projector .proj-card-header,
-    body.mobile-landscape-sim #view-projector .proj-card-avatar,
-    body.mobile-landscape-sim #view-projector .proj-card-box {
-      max-width: 96px !important;
-    }
-    body.mobile-landscape-sim #view-projector .proj-card-header {
-      min-height: 16px !important;
-      margin-bottom: 0.1rem !important;
-    }
-    body.mobile-landscape-sim #view-projector .proj-card-name {
-      font-size: 0.8rem !important;
-      margin-top: 0.1rem !important;
-    }
-    body.mobile-landscape-sim #view-projector .proj-card-box {
-      height: 1.75rem !important;
-      margin-top: 0.1rem !important;
-    }
-    body.mobile-landscape-sim #view-projector .proj-footer-box {
-      flex-shrink: 0 !important;
-      margin-top: 0.1rem !important;
-      padding-top: 0.05rem !important;
-    }
-    body.mobile-landscape-sim #view-projector #proj-notice-display {
-      margin-bottom: 0.1rem !important;
-      min-height: 14px !important;
-      font-size: 0.7rem !important;
-    }
-    body.mobile-landscape-sim #view-projector #proj-target-display {
-      font-size: 1.25rem !important;
-      padding: 0.1rem 1rem !important;
-      min-width: 100px !important;
     }
   </style>
 </head>
 <body class="diamond-bg min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container -->
+  <!-- Toast 通知容器 -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-  <!-- Disconnect / Pause Overlay (Only triggered when a participant disconnects mid-game) -->
+  <!-- 斷線凍結與 10 分鐘重連等待遮罩 -->
   <div id="disconnect-overlay" style="display: none;" class="hidden pointer-events-none fixed inset-0 z-[999] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-5 sm:p-8 text-center">
     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-red-950/80 border-2 border-red-500 flex items-center justify-center mb-4 animate-pulse">
       <span class="text-3xl sm:text-4xl">📡</span>
@@ -287,7 +213,7 @@
     <h2 id="disconnect-overlay-title" class="text-xl sm:text-3xl font-black text-red-400 tracking-wider mb-3">連線中斷 · 本回合已暫停</h2>
     <div id="disconnect-names-list" class="flex flex-wrap items-center justify-center gap-2 mb-4 max-w-xl"></div>
     <p id="disconnect-overlay-desc" class="text-zinc-300 text-xs sm:text-sm max-w-md mb-5 leading-relaxed">
-      目前有參賽者斷線，畫面已暫停。斷線玩家使用上方房號重新加入後，系統會自動解除暫停！
+      目前有參賽玩家斷線，全場畫面與狀態已凍結。斷線玩家使用上方房號重新加入後，系統會自動解除凍結並恢復比賽！
     </p>
     <div class="bg-zinc-900 border border-zinc-700 rounded-2xl px-8 py-4 mb-5">
       <div class="text-xs text-zinc-400 uppercase tracking-widest mb-1">10 分鐘重連等待倒數</div>
@@ -301,7 +227,7 @@
     </div>
   </div>
 
-  <!-- Host Passcode Modal -->
+  <!-- 主持密碼驗證彈窗 -->
   <div id="password-modal" style="display: none;" class="hidden pointer-events-none fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-panel rounded-2xl p-6 max-w-sm w-full border border-zinc-700 shadow-2xl">
       <h3 class="text-lg font-bold text-white mb-2">🔒 驗證主持權限</h3>
@@ -315,7 +241,7 @@
     </div>
   </div>
 
-  <!-- ================= VIEW 0: GAME LOBBY ================= -->
+  <!-- ================= VIEW 0: 遊戲大廳 (LOBBY) ================= -->
   <div id="view-lobby" class="relative z-10 flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
     <div class="max-w-xl w-full">
       <div class="flex items-center justify-center mb-4">
@@ -333,7 +259,7 @@
         </p>
       </div>
 
-      <!-- Step 1: Select Role (Join or Create) -->
+      <!-- 步驟 1：選擇加入或開房 -->
       <div id="lobby-step-select" class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div id="url-room-detected-banner" class="hidden mb-5 p-4 rounded-2xl bg-emerald-950/80 border border-emerald-500/70 flex items-center justify-between gap-3">
           <div>
@@ -389,7 +315,7 @@
         <div class="mt-5 pt-4 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-400">
           <span id="p2p-status-badge" class="flex items-center gap-1.5">
             <span id="p2p-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span id="p2p-status-text">P2P 跨手機直連與本機同步引擎已就緒（主持斷線不影響局內進度）</span>
+            <span id="p2p-status-text">P2P 跨手機直連與本機同步引擎已就緒（支援自動偵測離開與斷線）</span>
           </span>
         </div>
 
@@ -400,7 +326,7 @@
         </div>
       </div>
 
-      <!-- Step 2A: Join Room Form -->
+      <!-- 步驟 2A：加入現有房間 -->
       <div id="lobby-step-join" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div class="flex items-center justify-between mb-6">
           <h2 id="join-form-title" class="text-xl font-black text-white">🚪 加入現有房間</h2>
@@ -426,7 +352,7 @@
         </button>
       </div>
 
-      <!-- Step 2B: Create Room Form (Host) -->
+      <!-- 步驟 2B：創建新房間（主持設定） -->
       <div id="lobby-step-create" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div class="flex items-center justify-between mb-5">
           <h2 class="text-xl font-black text-white">👑 創建新房間 (主持設定)</h2>
@@ -456,7 +382,7 @@
         </button>
       </div>
 
-      <!-- Step 3: Waiting Room -->
+      <!-- 步驟 3：等候室 -->
       <div id="lobby-step-waiting" class="hidden glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div class="flex items-center justify-between mb-4">
           <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
@@ -486,6 +412,21 @@
           </div>
         </div>
 
+        <div id="waiting-player-name-box" class="hidden mb-5 p-4 rounded-2xl bg-zinc-950 border-2 border-amber-500/70 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="waiting-player-name-input" class="text-xs font-black text-amber-400 uppercase tracking-wider">👤 你的顯示名稱（必填，改名後才可開始遊戲）</label>
+            <span id="waiting-name-status-pill" class="px-2 py-0.5 rounded bg-red-950 text-red-300 text-[10px] font-bold">未填寫</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="waiting-player-name-input" type="text" maxlength="12" placeholder="輸入你的名字或代號..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white font-bold text-sm focus:outline-none focus:border-amber-500" />
+            <button type="button" onclick="submitWaitingRoomName()"
+              class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm shrink-0 transition">
+              ✓ 確認名稱
+            </button>
+          </div>
+        </div>
+
         <div class="flex items-center justify-between mb-3">
           <div class="text-sm font-bold text-white">
             已加入玩家 (<span id="waiting-joined-count" class="text-amber-400 font-number">0</span> / <span id="waiting-total-count" class="font-number">8</span>)
@@ -506,7 +447,7 @@
     </div>
   </div>
 
-  <!-- ================= IN-GAME TOP NAVIGATION HEADER ================= -->
+  <!-- ================= 遊戲內頂部導航列 ================= -->
   <header id="game-main-header" class="hidden sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800 px-3 sm:px-6 py-2.5">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -545,19 +486,19 @@
     </div>
   </header>
 
-  <!-- ================= VIEW 1: PARTICIPANT (PLAYER) VIEW ================= -->
+  <!-- ================= VIEW 1: 參賽者視角 ================= -->
   <main id="view-player" class="hidden flex-1 max-w-4xl w-full mx-auto p-3 sm:p-6 flex flex-col justify-between">
-    <!-- Top Player Status (Read-only Name) -->
     <div class="glass-panel rounded-2xl p-4 mb-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div id="player-seat-badge" class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center font-number font-black text-amber-400">
-          P1
+        <div id="player-seat-badge" class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7v1H4v-1z" />
+          </svg>
         </div>
         <div>
-          <div class="text-[11px] text-zinc-400">👤 你的顯示名稱</div>
-          <div id="player-name-display" class="mt-0.5 text-xl sm:text-2xl font-black text-white tracking-wide truncate max-w-[200px]">
-            --
-          </div>
+          <div class="text-[11px] text-zinc-400">👤 你的顯示名稱（已鎖定）</div>
+          <div id="player-name-input" class="mt-0.5 px-3 py-1 rounded-lg bg-zinc-950 border border-zinc-800 text-white font-bold text-sm max-w-[170px] truncate">--</div>
         </div>
       </div>
 
@@ -573,17 +514,17 @@
       </div>
     </div>
 
-    <!-- Active Rules Status Panel (All 3 Rules Shown) -->
+    <!-- 有效規則狀態面板 -->
     <div class="glass-panel rounded-2xl p-3.5 mb-3 space-y-2">
       <div class="flex items-center justify-between text-xs">
-        <span class="font-bold text-amber-400">⚖️ 本局有效規則狀態（共 3 條規則）</span>
+        <span class="font-bold text-amber-400">⚖️ 本局有效規則狀態（共 3 條）</span>
         <span id="player-alive-summary" class="font-number text-zinc-400">目前存活：8 / 8 人</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-        <div class="p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/70 flex items-start justify-between gap-2">
+        <div id="player-rule-item-base" class="p-2.5 rounded-xl bg-amber-950/35 border border-amber-500/70 flex items-start justify-between gap-2 transition">
           <div>
-            <div class="font-bold text-amber-300">1. 平均 × 0.8（基礎規則）</div>
-            <div class="text-[11px] text-zinc-300 mt-0.5">最接近全場平均 × 0.8 者勝出，其餘扣 1 分</div>
+            <div class="font-bold text-amber-300">1. 平均 × 0.8（全程生效）</div>
+            <div class="text-[11px] text-zinc-300 mt-0.5">最貼近全場有效數字平均 × 0.8 者勝出，其餘扣 1 分</div>
           </div>
           <span class="px-2 py-0.5 rounded-md bg-amber-400 text-black font-black text-[10px] shrink-0">生效中</span>
         </div>
@@ -604,7 +545,7 @@
       </div>
     </div>
 
-    <!-- Eliminated Spectator Panel -->
+    <!-- 淘汰觀戰面板 -->
     <div id="player-eliminated-banner" class="hidden glass-panel rounded-2xl p-4 mb-3 border-2 border-red-600/70 space-y-3">
       <div class="text-center">
         <div class="text-3xl mb-1">💀</div>
@@ -620,14 +561,14 @@
       </div>
     </div>
 
-    <!-- Round Result Banner for Player (when revealed) -->
+    <!-- 開牌結算提示 -->
     <div id="player-revealed-banner" class="hidden glass-panel rounded-2xl p-4 mb-3 border border-amber-500/60 text-center">
       <div class="text-xs text-zinc-400">本回合目標答案 (平均 × 0.8)</div>
       <div id="player-revealed-answer" class="font-number text-3xl font-black text-amber-400 my-1">--</div>
       <div id="player-revealed-outcome" class="text-sm font-bold text-white">--</div>
     </div>
 
-    <!-- Number Grid 1 - 100 -->
+    <!-- 1–100 選號盤 -->
     <div id="player-numberpad-wrapper" class="glass-panel rounded-2xl p-2 sm:p-4 mb-3 w-full">
       <div class="flex items-center justify-between mb-2.5 px-1">
         <span class="text-xs sm:text-sm font-bold text-zinc-300">請選擇數字 (1 – 100)</span>
@@ -638,14 +579,13 @@
       <div id="player-number-grid" class="grid grid-cols-10 gap-1 sm:gap-2 w-full"></div>
     </div>
 
-    <!-- Lock Action Button -->
     <button id="btn-player-lock" type="button" onclick="lockPlayerAnswer()"
       class="w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.99] disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 text-black font-black text-lg sm:text-xl tracking-wider shadow-xl transition">
       🔒 鎖定並提交數字
     </button>
   </main>
 
-  <!-- ================= VIEW 2: PROJECTOR BIG SCREEN VIEW ================= -->
+  <!-- ================= VIEW 2: 大螢幕投影 ================= -->
   <main id="view-projector" class="hidden flex-1 flex flex-col justify-between p-3 sm:p-6 max-w-[1600px] w-full mx-auto scale-blueprint-bg rounded-3xl border border-zinc-800/90 my-2 relative overflow-hidden">
     <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-20" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <line x1="600" y1="30" x2="600" y2="670" stroke="#9ca3af" stroke-width="3" />
@@ -656,7 +596,7 @@
       <polygon points="560,670 640,670 600,610" fill="none" stroke="#9ca3af" stroke-width="2.5" />
     </svg>
 
-    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-2 shrink-0">
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-3">
       <div class="flex items-center gap-2.5">
         <div class="px-3.5 py-1 rounded bg-zinc-900/90 border border-zinc-600 font-number font-black text-lg sm:text-xl text-white">
           ROUND <span id="proj-round-num">1</span>
@@ -667,19 +607,15 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="px-2.5 py-1 rounded bg-amber-950/90 border border-amber-500 text-amber-200 font-black">
-          1. 平均 × 0.8
+        <span class="px-2.5 py-1 rounded bg-zinc-900/90 border border-zinc-700 text-zinc-200 font-bold">
+          平均 × 0.8
         </span>
         <span id="proj-rule-dup" class="px-2.5 py-1 rounded bg-zinc-900/60 border border-zinc-800 text-zinc-500 font-bold">
-          2. 同數無效 (≤5人)
+          同數無效 (≤5人)
         </span>
         <span id="proj-rule-prec" class="px-2.5 py-1 rounded bg-zinc-900/60 border border-zinc-800 text-zinc-500 font-bold">
-          3. 精準重擊 (≤3人)
+          精準重擊 (≤3人)
         </span>
-        <button id="btn-scale-mobile-sim" type="button" onclick="toggleMobileLandscapeSim()"
-          class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 font-bold transition">
-          📱 模擬手機橫屏
-        </button>
         <button id="btn-scale-tv-landscape" type="button" onclick="toggleScaleTvLandscape()"
           class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-black shadow transition">
           📺 橫向電視投影
@@ -687,25 +623,25 @@
       </div>
     </div>
 
-    <div id="proj-players-grid" class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 my-auto py-1"></div>
+    <div id="proj-players-grid" class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 my-auto py-2"></div>
 
-    <div class="proj-footer-box relative z-10 mt-2 pt-2 flex flex-col items-center shrink-0">
-      <div id="proj-notice-display" class="text-xs sm:text-sm font-bold text-amber-300 mb-1.5 text-center min-h-[18px]">
+    <div class="proj-footer-box relative z-10 mt-4 pt-3 flex flex-col items-center">
+      <div id="proj-notice-display" class="text-xs sm:text-sm font-bold text-amber-300 mb-2 text-center min-h-[20px]">
         等待所有存活參賽者完成鎖定
       </div>
       <div class="flex items-center justify-center gap-4">
         <span class="text-2xl sm:text-4xl font-black text-white tracking-[0.25em]">答 案</span>
-        <div id="proj-target-display" class="beige-card-box font-number text-3xl sm:text-5xl font-black px-8 sm:px-12 py-2 sm:py-2.5 rounded-sm min-w-[150px] sm:min-w-[200px] text-center">
+        <div id="proj-target-display" class="beige-card-box font-number text-3xl sm:text-5xl font-black px-8 sm:px-12 py-2.5 sm:py-3 rounded-sm min-w-[150px] sm:min-w-[200px] text-center">
           ??.??
         </div>
       </div>
-      <div class="text-[11px] font-number text-zinc-400 mt-1">
+      <div class="text-[11px] font-number text-zinc-400 mt-2">
         有效數字平均數：<span id="proj-avg-display" class="text-zinc-200 font-bold">--.--</span>
       </div>
     </div>
   </main>
 
-  <!-- ================= VIEW 3: HOST & CO-HOST BACKSTAGE CONTROL VIEW ================= -->
+  <!-- ================= VIEW 3: 主持控台 ================= -->
   <main id="view-host" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-5">
     <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-zinc-800 flex flex-wrap items-center justify-between gap-4">
       <div>
@@ -731,9 +667,9 @@
           class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-black text-white shadow-lg transition">
           ⚡ 開牌並結算本回合
         </button>
-        <button type="button" onclick="startNextRound()"
-          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow-lg transition">
-          ➡️ 進入下一回合
+        <button id="btn-host-next-round" type="button" disabled onclick="startNextRound()"
+          class="px-4 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-black text-zinc-500 transition cursor-not-allowed">
+          🔒 本回合未結算（不可進入下一回合）
         </button>
         <button type="button" onclick="returnToPreviousRound()"
           class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-bold text-amber-300 transition">
@@ -742,7 +678,6 @@
       </div>
     </div>
 
-    <!-- Live Calculation Preview Panel -->
     <div class="glass-panel rounded-2xl p-4 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div>
         <div class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">📊 即時開牌結果預覽</div>
@@ -755,58 +690,50 @@
       </div>
     </div>
 
-    <!-- Players Status Grid -->
     <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-zinc-800">
       <h3 class="text-sm font-bold text-zinc-300 mb-3">👥 參賽者即時狀態與分數</h3>
       <div id="host-players-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
     </div>
 
-    <!-- Mode Rule Thresholds & Utility Controls (All 3 Rules Shown for Host & Co-Host) -->
-    <div class="glass-panel rounded-2xl p-4 border border-zinc-800 space-y-3">
-      <div class="flex items-center justify-between text-xs">
-        <span class="font-bold text-amber-400">⚖️ 本局有效規則狀態（共 3 條規則）</span>
-        <span id="host-rules-alive-summary" class="font-number text-zinc-400">目前存活：8 / 8 人</span>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="p-3 rounded-xl bg-amber-950/35 border border-amber-500/70">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-amber-300">1. 平均 × 0.8（基礎規則）</span>
-            <span class="px-2 py-0.5 rounded bg-amber-400 text-black font-black text-[10px]">生效中</span>
-          </div>
-          <p class="text-[11px] text-zinc-300 mt-1">貼近全場平均數 × 0.8 者勝出，其餘扣 1 分。</p>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div id="host-rule-card-base" class="p-3 rounded-xl bg-amber-950/30 border border-amber-500/70">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-300">1. 平均 × 0.8</span>
+          <span class="font-number text-xs font-black text-amber-400">全程生效</span>
         </div>
-
-        <div id="host-rule-card-dup" class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-purple-300">2. 同數無效 <span id="host-dup-threshold-label" class="font-number text-purple-400">(≤5人)</span></span>
-            <span id="host-rule-dup-badge" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-500 font-black text-[10px]">未生效</span>
-          </div>
-          <p class="text-[11px] text-zinc-400 mt-1">存活人數達門檻時，相同數字作廢。</p>
-        </div>
-
-        <div id="host-rule-card-prec" class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-red-300">3. 精準重擊 <span id="host-prec-threshold-label" class="font-number text-red-400">(≤3人)</span></span>
-            <span id="host-rule-prec-badge" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-500 font-black text-[10px]">未生效</span>
-          </div>
-          <p class="text-[11px] text-zinc-400 mt-1">存活人數達門檻且誤差 ≤ 1 時，落敗扣 2 分。</p>
-        </div>
+        <p class="text-[11px] text-zinc-300 mt-1">最貼近全場有效數字平均 × 0.8 者勝出，其餘扣 1 分。</p>
       </div>
 
-      <div class="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center justify-end gap-2">
-        <button type="button" onclick="simulateDisconnect()"
-          class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-amber-300 transition">
-          📡 測試斷線暫停
-        </button>
-        <button type="button" onclick="resetEntireGame()"
-          class="px-3 py-2 rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-800/60 text-xs font-bold text-red-300 transition">
-          🔄 重置全場分數
-        </button>
+      <div id="host-rule-card-dup" class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-purple-300">2. 同數無效</span>
+          <span id="host-dup-threshold-label" class="font-number text-xs font-black text-purple-400">≤5人</span>
+        </div>
+        <p class="text-[11px] text-zinc-400 mt-1">存活人數達門檻時，相同數字作廢。</p>
       </div>
+
+      <div id="host-rule-card-prec" class="p-3 rounded-xl bg-zinc-950 border border-zinc-800">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-red-300">3. 精準重擊</span>
+          <span id="host-prec-threshold-label" class="font-number text-xs font-black text-red-400">≤3人</span>
+        </div>
+        <p class="text-[11px] text-zinc-400 mt-1">存活人數達門檻且誤差 ≤ 1 時，落敗扣 2 分。</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <button type="button" onclick="simulateDisconnect()"
+        class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-amber-300 transition">
+        📡 測試斷線暫停
+      </button>
+      <button type="button" onclick="resetEntireGame()"
+        class="px-3 py-2 rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-800/60 text-xs font-bold text-red-300 transition">
+        🔄 重置全場分數
+      </button>
     </div>
   </main>
 
-  <!-- ================= VIEW 4: AI TEST CONSOLE VIEW ================= -->
+  <!-- ================= VIEW 4: AI 測試控台 ================= -->
   <main id="view-ai" class="hidden flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-4">
     <div class="glass-panel rounded-2xl p-5 border border-zinc-800">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -830,7 +757,7 @@
   </main>
 
   <script>
-    // ================= Multi-CDN Non-Blocking PeerJS Loader =================
+    // ================= 多源 PeerJS 非阻塞載入器 =================
     let peerLibPromise = null;
     function ensurePeerLibraryLoaded() {
       if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
@@ -875,7 +802,7 @@
     }
     ensurePeerLibraryLoaded();
 
-    // ================= Network & Co-Host Constants =================
+    // ================= 網路與協作主持常數 =================
     const PEER_PREFIX = 'scale-judge-v1-';
     const MAX_HOST_DEVICES = 3;
     const LOCAL_ROOMS_STORAGE_KEY = 'scale_judge_active_rooms_v1';
@@ -1138,7 +1065,7 @@
         }
         const freezeInfo = getFreezeStatePayload();
         applyGlobalFreezeOverlay(freezeInfo.names, freezeInfo.secondsLeft);
-        showToast(`📡 ${gamePlayer.name} ${reasonText}！全場已暫停，限 10 分鐘內重連恢復進度`, 'warning');
+        showToast(`📡 ${gamePlayer.name} ${reasonText}！全場已凍結，限 10 分鐘內重連恢復進度`, 'warning');
         broadcastStateToAllClients('playing');
       }
     }
@@ -1206,11 +1133,6 @@
           resetEntireGame();
         } else if (act === 'SIMULATE_DISCONNECT') {
           simulateDisconnect();
-        } else if (act === 'FORCE_RECONNECT_RESUME') {
-          disconnectedPlayersMap = {};
-          clearDisconnectState();
-          showToast('🔄 主持已解除暫停，遊戲繼續！', 'success');
-          broadcastStateToAllClients('playing');
         } else if (act === 'RETURN_LOBBY') {
           returnToLobby();
         }
@@ -1244,12 +1166,12 @@
           } else {
             lobbyState.joinedPlayers.push({
               uid: incomingUid,
-              name: hasValidName ? incomingName : `玩家 #${lobbyState.joinedPlayers.length + 1}`,
+              name: hasValidName ? incomingName : `玩家 #${lobbyState.joinedPlayers.length + 1} (待改名)`,
               nameConfirmed: hasValidName,
               isAi: false,
               isHost: false
             });
-            showToast(`🚪 玩家「${incomingName}」已加入房間 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})`, 'success');
+            showToast(`🚪 玩家已進入等候室 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})，等待設定顯示名稱`, 'success');
           }
 
           renderWaitingRoom();
@@ -1284,7 +1206,7 @@
             const remainingFreeze = getFreezeStatePayload();
             if (!remainingFreeze) {
               clearDisconnectState();
-              showToast(`🔄 ${incomingName} 已在限時內重連並恢復進度！`, 'success');
+              showToast(`🔄 ${incomingName} 已在限時內重連並恢復進度，全場解除凍結！`, 'success');
             } else {
               applyGlobalFreezeOverlay(remainingFreeze.names, remainingFreeze.secondsLeft);
               showToast(`🔄 ${incomingName} 已重新連線！仍在等待：${remainingFreeze.names.join('、')}`, 'info');
@@ -1302,12 +1224,29 @@
                 locked: false,
                 isLockedByPlayer: false,
                 isAi: false,
-                avatar: createDefaultAvatar(aiSlotIdx + 1, `P${aiSlotIdx + 1}`)
+                avatar: createDefaultAvatar(aiSlotIdx + 1)
               };
             }
           }
           renderAllViews();
           broadcastStateToAllClients('playing');
+        }
+        return;
+      }
+
+      if (data.type === 'UPDATE_LOBBY_NAME') {
+        const targetUid = data.uid || session.uid;
+        const cleanName = (data.name || '').trim();
+        if (cleanName) {
+          session.name = cleanName;
+          const idx = lobbyState.joinedPlayers.findIndex(p => p.uid === targetUid);
+          if (idx !== -1) {
+            lobbyState.joinedPlayers[idx].name = cleanName;
+            lobbyState.joinedPlayers[idx].nameConfirmed = true;
+            showToast(`✏️ 參賽者已確認顯示名稱：「${cleanName}」`, 'success');
+            renderWaitingRoom();
+            broadcastStateToAllClients('waiting');
+          }
         }
         return;
       }
@@ -1408,7 +1347,16 @@
 
       if (data.type === 'SYNC_STATE') {
         if (data.status === 'closed') {
-          showToast('👑 主主持人已離開或結束房間（不影響進行中的遊戲）', 'info');
+          showToast('主持人已關閉房間，全員返回大廳', 'warning');
+          cleanupPeerNetwork();
+          clearDisconnectState();
+          document.getElementById('game-main-header').classList.add('hidden');
+          ['view-player', 'view-projector', 'view-host', 'view-ai'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+          });
+          document.getElementById('view-lobby').classList.remove('hidden');
+          backToLobbySelect();
           return;
         }
 
@@ -1453,7 +1401,7 @@
       }
     }
 
-    // ================= Mode Configurations =================
+    // ================= 人數模式門檻設定 =================
     const MODE_CONFIGS = {
       5: { duplicateThreshold: 4, precisionThreshold: 3 },
       6: { duplicateThreshold: 4, precisionThreshold: 3 },
@@ -1463,7 +1411,7 @@
       10: { duplicateThreshold: 7, precisionThreshold: 4 }
     };
 
-    // ================= Global Game State =================
+    // ================= 遊戲狀態 =================
     let lobbyState = {
       roomCode: '',
       maxPlayers: 8,
@@ -1495,7 +1443,7 @@
     let disconnectSecondsLeft = 600;
     let disconnectInterval = null;
 
-    // ================= Web Audio Synthesizer =================
+    // ================= Web Audio 音效合成 =================
     let audioCtx = null;
     let bgmPlaying = false;
     let bgmTimer = null;
@@ -1598,7 +1546,8 @@
       }, 3600);
     }
 
-    function createDefaultAvatar(index, badgeText) {
+    // 投影頭像 SVG（不含 P1 / P2 / P3 文字）
+    function createDefaultAvatar(index) {
       const palettes = [
         ['#1e293b', '#38bdf8'],
         ['#31102f', '#f472b6'],
@@ -1612,9 +1561,8 @@
       const [bg, fg] = palettes[(index - 1) % palettes.length];
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
         <rect width="240" height="240" fill="${bg}"/>
-        <circle cx="120" cy="88" r="42" fill="${fg}" fill-opacity="0.28" stroke="${fg}" stroke-width="4"/>
-        <path d="M52 212 C52 162, 188 162, 188 212" fill="${fg}" fill-opacity="0.22" stroke="${fg}" stroke-width="4"/>
-        <text x="120" y="132" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="900" font-size="36">${badgeText}</text>
+        <circle cx="120" cy="92" r="44" fill="${fg}" fill-opacity="0.3" stroke="${fg}" stroke-width="5"/>
+        <path d="M46 216 C46 158, 194 158, 194 216" fill="${fg}" fill-opacity="0.24" stroke="${fg}" stroke-width="5"/>
       </svg>`;
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     }
@@ -1917,7 +1865,7 @@
             const role = session.role;
             hostPeerSessions = hostPeerSessions.filter(s => s.conn !== conn);
             if (role === 'cohost') {
-              showToast(`👑 協作主持「${session.name || '副主持'}」已斷線（不影響遊戲進行）`, 'info');
+              showToast(`👑 主持裝置「${session.name || '副主持'}」已斷線`, 'info');
             } else if (boundUid) {
               removeParticipantByUid(boundUid, '已斷線離開房間');
             }
@@ -2117,27 +2065,37 @@
 
               conn.on('data', (data) => handleClientIncomingMessage(data));
 
-              // 主持人斷線時不凍結畫面、不踢出大廳
               conn.on('close', () => {
-                showToast('👑 主主持人已離線（不凍結畫面、不彈出大廳）', 'info');
-              });
-              conn.on('error', () => {
-                if (attemptCount < 2) {
-                  useRelayFallback = true;
-                  setTimeout(attemptPeerConnection, 1300);
-                  return;
+                const headerEl = document.getElementById('game-main-header');
+                const waitingEl = document.getElementById('lobby-step-waiting');
+                if (waitingEl && !waitingEl.classList.contains('hidden')) {
+                  showToast('👑 主持人已離開房間，全員返回遊戲大廳', 'warning');
+                  cleanupPeerNetwork();
+                  lobbyState.isHost = false;
+                  lobbyState.isCoHostClient = false;
+                  lobbyState.joinedPlayers = [];
+                  lobbyState.roomCode = '';
+                  backToLobbySelect();
+                } else if (headerEl && !headerEl.classList.contains('hidden')) {
+                  simulateDisconnect();
                 }
-                clearTimeout(connectTimeout);
-                safeJoinFallback();
+              });
+
+              conn.on('error', (connErr) => {
+                console.warn('Client data channel error:', connErr);
               });
             } catch (err) {
+              clearTimeout(connectTimeout);
               safeJoinFallback();
             }
           });
 
-          peerInstance.on('error', () => {
-            if (attemptCount < 2) {
-              useRelayFallback = true;
+          peerInstance.on('error', (err) => {
+            console.warn('Client Peer error / retry:', err);
+            if (attemptCount < 3) {
+              if (attemptCount === 2) {
+                useRelayFallback = true;
+              }
               setTimeout(attemptPeerConnection, 1300);
               return;
             }
@@ -2178,11 +2136,61 @@
       broadcastStateToAllClients();
     }
 
+    function submitWaitingRoomName() {
+      const inp = document.getElementById('waiting-player-name-input');
+      const cleanName = (inp ? inp.value : '').trim();
+      if (!cleanName) {
+        showToast('⚠️ 請輸入你的顯示名稱（不可留空）！', 'error');
+        if (inp) inp.focus();
+        return;
+      }
+      const myEntry = lobbyState.joinedPlayers.find(p => p.uid === myPlayerUid);
+      if (myEntry) {
+        myEntry.name = cleanName;
+        myEntry.nameConfirmed = true;
+      }
+      renderWaitingRoom();
+      if (clientConnection && clientConnection.open) {
+        try {
+          clientConnection.send({
+            type: 'UPDATE_LOBBY_NAME',
+            uid: myPlayerUid,
+            name: cleanName
+          });
+        } catch (e) {}
+      }
+      showToast(`✅ 已確認你的顯示名稱：「${cleanName}」`, 'success');
+    }
+
     function renderWaitingRoom() {
       document.getElementById('display-room-code').textContent = lobbyState.roomCode;
       document.getElementById('waiting-mode-label').textContent = lobbyState.maxPlayers;
       document.getElementById('waiting-joined-count').textContent = lobbyState.joinedPlayers.length;
       document.getElementById('waiting-total-count').textContent = lobbyState.maxPlayers;
+
+      const nameBox = document.getElementById('waiting-player-name-box');
+      if (nameBox) {
+        if (!lobbyState.isHost) {
+          nameBox.classList.remove('hidden');
+          const meInLobby = lobbyState.joinedPlayers.find(p => p.uid === myPlayerUid);
+          const pill = document.getElementById('waiting-name-status-pill');
+          const inp = document.getElementById('waiting-player-name-input');
+          if (meInLobby && meInLobby.nameConfirmed) {
+            if (pill) {
+              pill.textContent = `✅ 已確認：${meInLobby.name}`;
+              pill.className = 'px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 text-[10px] font-bold';
+            }
+            if (inp && document.activeElement !== inp && !inp.value) {
+              inp.value = meInLobby.name;
+            }
+          } else if (pill) {
+            pill.textContent = '⚠️ 未填寫（填妥才可入局）';
+            pill.className = 'px-2 py-0.5 rounded bg-red-950 text-red-300 text-[10px] font-bold';
+          }
+        } else {
+          nameBox.classList.add('hidden');
+        }
+      }
 
       const shareBox = document.getElementById('host-share-link-box');
       if (shareBox) {
@@ -2210,7 +2218,7 @@
               <span class="text-[10px] font-number text-zinc-500">#${i + 1}</span>
               <span class="text-xs font-bold text-white truncate w-full mt-0.5">${p.name} ${isMe ? '(你)' : ''}</span>
               <span class="text-[10px] mt-1 px-1.5 py-0.5 rounded ${p.isAi ? 'bg-zinc-800 text-zinc-400' : isNamed ? 'bg-emerald-950 text-emerald-400' : 'bg-red-950 text-red-300'}">
-                ${p.isAi ? 'AI 模擬' : isNamed ? '就緒' : '等待加入'}
+                ${p.isAi ? 'AI 模擬' : isNamed ? '已改名就緒' : '等待改名'}
               </span>
             </div>
           `);
@@ -2234,13 +2242,16 @@
         if (!isFull) {
           startBtn.textContent = `⏳ 等待齊人中 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})...`;
         } else if (!allNamed) {
-          startBtn.textContent = `⏳ 等待 ${unnamedPlayers.length} 位玩家就緒中...`;
+          startBtn.textContent = `⚠️ 尚有 ${unnamedPlayers.length} 位玩家未完成改名...`;
         } else {
-          startBtn.textContent = '🚀 全員就緒，正式開始遊戲！';
+          startBtn.textContent = '🚀 全員已改名並齊人，正式開始遊戲！';
         }
       } else {
         startBtn.disabled = true;
-        startBtn.textContent = `⏳ 等待主持人 [${lobbyState.hostName}] 開始遊戲 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})...`;
+        const meInLobby = lobbyState.joinedPlayers.find(p => p.uid === myPlayerUid);
+        startBtn.textContent = (meInLobby && !meInLobby.nameConfirmed)
+          ? '⚠️ 請先在上方輸入並確認你的顯示名稱！'
+          : `⏳ 等待主持人 [${lobbyState.hostName}] 開始遊戲 (${lobbyState.joinedPlayers.length}/${lobbyState.maxPlayers})...`;
       }
     }
 
@@ -2274,9 +2285,7 @@
     function enterPlayingViewAsParticipant(remoteGameState) {
       const meCheck = (remoteGameState.players || []).find(p => p.uid === myPlayerUid);
       const lobbyMeCheck = lobbyState.joinedPlayers.find(p => p.uid === myPlayerUid);
-      const hasValidLobbyName = Boolean(lobbyMeCheck && lobbyMeCheck.name);
-      const hasValidGameName = Boolean(meCheck && meCheck.name);
-      if (!hasValidLobbyName && !hasValidGameName) {
+      if ((lobbyMeCheck && !lobbyMeCheck.nameConfirmed) || (meCheck && (!meCheck.name || meCheck.name.includes('(待改名)')))) {
         showToast('⚠️ 你尚未設定顯示名稱，無法進入遊戲！', 'error');
         return;
       }
@@ -2298,8 +2307,7 @@
 
       const myObj = getMyPlayerObject();
       if (myObj) {
-        const nameDispEl = document.getElementById('player-name-display');
-        if (nameDispEl) nameDispEl.textContent = myObj.name;
+        document.getElementById('player-name-input').textContent = myObj.name;
       }
 
       document.getElementById('view-lobby').classList.add('hidden');
@@ -2312,6 +2320,11 @@
       if (sendCoHostAction('START_GAME')) return;
       if (lobbyState.isHost && lobbyState.joinedPlayers.length < lobbyState.maxPlayers) {
         showToast('人數尚未齊全！', 'error');
+        return;
+      }
+      const unnamed = lobbyState.joinedPlayers.filter(p => !p.isAi && !p.nameConfirmed);
+      if (unnamed.length > 0) {
+        showToast(`尚有 ${unnamed.length} 位參賽者未在等候室改名，無法開始遊戲！`, 'error');
         return;
       }
 
@@ -2336,7 +2349,7 @@
         locked: false,
         isLockedByPlayer: false,
         isAi: Boolean(lp.isAi),
-        avatar: createDefaultAvatar(idx + 1, `P${idx + 1}`)
+        avatar: createDefaultAvatar(idx + 1)
       }));
 
       document.getElementById('header-mode-count').textContent = gameState.maxPlayers;
@@ -2370,7 +2383,7 @@
       lobbyState.isCoHostClient = false;
       lobbyState.joinedPlayers = [];
       lobbyState.roomCode = '';
-      document.body.classList.remove('tv-landscape-cast', 'mobile-landscape-sim');
+      document.body.classList.remove('tv-landscape-cast');
       const headerEl = document.getElementById('game-main-header');
       if (headerEl) headerEl.classList.add('hidden');
       ['view-player', 'view-projector', 'view-host', 'view-ai'].forEach(id => {
@@ -2405,24 +2418,10 @@
     }
 
     function toggleScaleTvLandscape() {
-      document.body.classList.remove('mobile-landscape-sim');
-      const simBtn = document.getElementById('btn-scale-mobile-sim');
-      if (simBtn) simBtn.textContent = '📱 模擬手機橫屏';
       const active = document.body.classList.toggle('tv-landscape-cast');
       const tvBtn = document.getElementById('btn-scale-tv-landscape');
       if (tvBtn) {
         tvBtn.textContent = active ? '🔙 退出橫向投影' : '📺 橫向電視投影';
-      }
-    }
-
-    function toggleMobileLandscapeSim() {
-      document.body.classList.remove('tv-landscape-cast');
-      const tvBtn = document.getElementById('btn-scale-tv-landscape');
-      if (tvBtn) tvBtn.textContent = '📺 橫向電視投影';
-      const active = document.body.classList.toggle('mobile-landscape-sim');
-      const simBtn = document.getElementById('btn-scale-mobile-sim');
-      if (simBtn) {
-        simBtn.textContent = active ? '🔙 退出模擬橫屏' : '📱 模擬手機橫屏';
       }
     }
 
@@ -2437,14 +2436,12 @@
         return;
       }
       if (viewName !== 'projector') {
-        document.body.classList.remove('tv-landscape-cast', 'mobile-landscape-sim');
+        document.body.classList.remove('tv-landscape-cast');
         const tvBtn = document.getElementById('btn-scale-tv-landscape');
         if (tvBtn) {
           tvBtn.textContent = '📺 橫向電視投影';
           tvBtn.className = 'px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-black shadow transition';
         }
-        const simBtn = document.getElementById('btn-scale-mobile-sim');
-        if (simBtn) simBtn.textContent = '📱 模擬手機橫屏';
       }
       const views = ['player', 'projector', 'host', 'ai'];
       views.forEach(v => {
@@ -2470,6 +2467,16 @@
       const matched = gameState.players.find(p => p.uid === myPlayerUid);
       if (matched) return matched;
       return gameState.players.find(p => !p.isAi) || gameState.players[0];
+    }
+
+    function updatePlayerName(newName) {
+      const me = getMyPlayerObject();
+      if (!me) return;
+      const trimmed = (newName || '').trim();
+      if (!trimmed) return;
+      me.name = trimmed;
+      renderAllViews();
+      sendPlayerActionToHost(me);
     }
 
     function sendPlayerActionToHost(me) {
@@ -2553,8 +2560,8 @@
         if (codeEl) codeEl.textContent = activeCode;
         if (titleEl) {
           titleEl.textContent = cleanNames.length > 1
-            ? `📡 共有 ${cleanNames.length} 位玩家斷線 · 畫面已暫停`
-            : `📡 有人斷線（${cleanNames[0]}）· 畫面已暫停`;
+            ? `📡 共有 ${cleanNames.length} 位玩家斷線 · 畫面已凍結`
+            : `📡 有人斷線（${cleanNames[0]}）· 畫面已凍結`;
         }
         if (namesContainer) {
           namesContainer.innerHTML = cleanNames.map(n => `
@@ -2564,7 +2571,7 @@
           `).join('');
         }
         if (descEl) {
-          descEl.textContent = `目前仍有 ${cleanNames.length} 位玩家斷線，畫面已暫停。斷線玩家使用房號 [${activeCode}] 重新加入後，系統會自動解除暫停！`;
+          descEl.textContent = `目前仍有 ${cleanNames.length} 位玩家斷線，全場畫面已凍結。斷線玩家使用房號 [${activeCode}] 重新加入後，其名字會自動消失並於全員連回後解除凍結！`;
         }
         overlay.classList.remove('hidden', 'pointer-events-none');
         overlay.style.display = 'flex';
@@ -2578,7 +2585,7 @@
           updateDisconnectTimerDisplay();
           if (disconnectSecondsLeft <= 0) {
             const labelEl = document.getElementById('disconnect-countdown');
-            if (labelEl) labelEl.textContent = '00:00 (已逾 10 分鐘，仍等待重連)';
+            if (labelEl) labelEl.textContent = '00:00 (已逾 10 分鐘，仍凍結等待重連)';
           }
         }, 1000);
       }
@@ -2641,7 +2648,7 @@
       sendPlayerActionToHost(me);
     }
 
-    // ================= AI Engine =================
+    // ================= AI 引擎 =================
     function triggerAllAiThinkAndLock(silent = false) {
       if (sendCoHostAction('AI_LOCK')) return;
       if (isDisconnected || gameState.phase !== 'voting') return;
@@ -2689,7 +2696,7 @@
       revealAndCalculateRound();
     }
 
-    // ================= Host Round Controls =================
+    // ================= 主持回合控制 =================
     function sendCoHostAction(actionName, extraData = {}) {
       if (!lobbyState.isHost || !lobbyState.isCoHostClient) return false;
       if (clientConnection && clientConnection.open) {
@@ -2750,10 +2757,15 @@
         showToast('連線中斷暫停中，無法進入下一回合！', 'warning');
         return;
       }
+      if (gameState.phase !== 'revealed') {
+        showToast('🔒 本回合尚未結算完成，禁止進入下一回合！', 'warning');
+        renderAllViews();
+        return;
+      }
 
       const alivePlayers = gameState.players.filter(p => !p.eliminated);
       if (alivePlayers.length <= 1) {
-        showToast('🏆 本局已分出最終勝負！可按「重置全場」開啟新局', 'success');
+        showToast('🏆 本局已分出最終勝負！可按「重置全場分數」開啟新局', 'success');
         return;
       }
 
@@ -2831,7 +2843,7 @@
       broadcastStateToAllClients();
     }
 
-    // ================= Render Views =================
+    // ================= 畫面渲染 =================
     function renderAllViews() {
       renderPlayerView();
       renderProjectorView();
@@ -2843,14 +2855,13 @@
       const me = getMyPlayerObject();
       if (!me) return;
 
+      const nameDisplayEl = document.getElementById('player-name-input');
+      if (nameDisplayEl) {
+        nameDisplayEl.textContent = me.name || '--';
+      }
+
       const aliveCount = gameState.players.filter(p => !p.eliminated).length;
       const cfg = MODE_CONFIGS[gameState.maxPlayers] || MODE_CONFIGS[8];
-
-      const seatBadge = document.getElementById('player-seat-badge');
-      if (seatBadge) seatBadge.textContent = `P${me.id + 1}`;
-
-      const nameDispEl = document.getElementById('player-name-display');
-      if (nameDispEl) nameDispEl.textContent = me.name || '--';
 
       document.getElementById('player-round-num').textContent = gameState.round;
       const scoreEl = document.getElementById('player-score-display');
@@ -3020,8 +3031,8 @@
 
       const dupEl = document.getElementById('proj-rule-dup');
       const precEl = document.getElementById('proj-rule-prec');
-      dupEl.textContent = `2. 同數無效 (≤${cfg.duplicateThreshold}人)`;
-      precEl.textContent = `3. 精準重擊 (≤${cfg.precisionThreshold}人)`;
+      dupEl.textContent = `同數無效 (≤${cfg.duplicateThreshold}人)`;
+      precEl.textContent = `精準重擊 (≤${cfg.precisionThreshold}人)`;
 
       dupEl.className = aliveCount <= cfg.duplicateThreshold
         ? 'px-2.5 py-1 rounded bg-purple-950/90 border border-purple-500 text-purple-200 font-black'
@@ -3051,7 +3062,7 @@
         9: 'grid-cols-5 sm:grid-cols-9',
         10: 'grid-cols-5 sm:grid-cols-10'
       }[gameState.maxPlayers] || 'grid-cols-4 sm:grid-cols-8';
-      grid.className = `relative z-10 grid ${colsClass} gap-3 sm:gap-5 my-auto py-1 items-center`;
+      grid.className = `relative z-10 grid ${colsClass} gap-3 sm:gap-5 my-auto py-2 items-center`;
 
       grid.innerHTML = gameState.players.map(p => {
         const isWinner = gameState.phase === 'revealed' && gameState.winnerIds.includes(p.id);
@@ -3119,40 +3130,29 @@
       document.getElementById('host-lock-progress').textContent = `${lockedAliveCount} / ${aliveCount}`;
       document.getElementById('host-alive-count').textContent = aliveCount;
 
-      const hostRulesSummary = document.getElementById('host-rules-alive-summary');
-      if (hostRulesSummary) {
-        hostRulesSummary.textContent = `目前存活：${aliveCount} / ${gameState.maxPlayers} 人`;
+      const nextRoundBtn = document.getElementById('btn-host-next-round');
+      if (nextRoundBtn) {
+        const isSettled = gameState.phase === 'revealed';
+        nextRoundBtn.disabled = !isSettled;
+        if (isSettled) {
+          nextRoundBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow-lg transition cursor-pointer';
+          nextRoundBtn.textContent = '➡️ 進入下一回合';
+        } else {
+          nextRoundBtn.className = 'px-4 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-xs font-black text-zinc-500 transition cursor-not-allowed';
+          nextRoundBtn.textContent = '🔒 本回合未結算（不可進入下一回合）';
+        }
       }
 
-      document.getElementById('host-dup-threshold-label').textContent = `(≤${cfg.duplicateThreshold}人)`;
-      document.getElementById('host-prec-threshold-label').textContent = `(≤${cfg.precisionThreshold}人)`;
+      document.getElementById('host-dup-threshold-label').textContent = `≤${cfg.duplicateThreshold}人`;
+      document.getElementById('host-prec-threshold-label').textContent = `≤${cfg.precisionThreshold}人`;
 
-      const isDupActive = aliveCount <= cfg.duplicateThreshold;
-      const isPrecActive = aliveCount <= cfg.precisionThreshold;
+      document.getElementById('host-rule-card-dup').className = aliveCount <= cfg.duplicateThreshold
+        ? 'p-3 rounded-xl bg-purple-950/30 border border-purple-500'
+        : 'p-3 rounded-xl bg-zinc-950 border border-zinc-800 opacity-60';
 
-      document.getElementById('host-rule-card-dup').className = isDupActive
-        ? 'p-3 rounded-xl bg-purple-950/35 border border-purple-500'
-        : 'p-3 rounded-xl bg-zinc-950 border border-zinc-800 opacity-75';
-
-      const hostDupBadge = document.getElementById('host-rule-dup-badge');
-      if (hostDupBadge) {
-        hostDupBadge.textContent = isDupActive ? '生效中' : '未生效';
-        hostDupBadge.className = isDupActive
-          ? 'px-2 py-0.5 rounded bg-purple-400 text-black font-black text-[10px]'
-          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-500 font-black text-[10px]';
-      }
-
-      document.getElementById('host-rule-card-prec').className = isPrecActive
-        ? 'p-3 rounded-xl bg-red-950/35 border border-red-500'
-        : 'p-3 rounded-xl bg-zinc-950 border border-zinc-800 opacity-75';
-
-      const hostPrecBadge = document.getElementById('host-rule-prec-badge');
-      if (hostPrecBadge) {
-        hostPrecBadge.textContent = isPrecActive ? '生效中' : '未生效';
-        hostPrecBadge.className = isPrecActive
-          ? 'px-2 py-0.5 rounded bg-red-500 text-white font-black text-[10px]'
-          : 'px-2 py-0.5 rounded bg-zinc-800 text-zinc-500 font-black text-[10px]';
-      }
+      document.getElementById('host-rule-card-prec').className = aliveCount <= cfg.precisionThreshold
+        ? 'p-3 rounded-xl bg-red-950/30 border border-red-500'
+        : 'p-3 rounded-xl bg-zinc-950 border border-zinc-800 opacity-60';
 
       const hostGrid = document.getElementById('host-players-grid');
       hostGrid.innerHTML = gameState.players.map(p => {
@@ -3221,7 +3221,7 @@
       `).join('');
     }
 
-    // ================= Initialization & URL Room Parameter Check =================
+    // ================= 啟動初始化與 URL 房號識別 =================
     function bindLobbyAndSafetyEvents() {
       const overlay = document.getElementById('disconnect-overlay');
       const pwdModal = document.getElementById('password-modal');
@@ -3243,15 +3243,16 @@
       window.confirmCreateRoom = confirmCreateRoom;
       window.confirmJoinRoom = confirmJoinRoom;
       window.fillRemainingWithAi = fillRemainingWithAi;
+      window.submitWaitingRoomName = submitWaitingRoomName;
       window.startGameFromLobby = startGameFromLobby;
       window.leaveLobbyRoom = leaveLobbyRoom;
       window.copyRoomInviteLink = copyRoomInviteLink;
       window.toggleScaleTvLandscape = toggleScaleTvLandscape;
-      window.toggleMobileLandscapeSim = toggleMobileLandscapeSim;
       window.switchMainView = switchMainView;
       window.returnToLobby = returnToLobby;
       window.selectNumber = selectNumber;
       window.lockPlayerAnswer = lockPlayerAnswer;
+      window.updatePlayerName = updatePlayerName;
       window.toggleBGM = toggleBGM;
       window.triggerAllAiThinkAndLock = triggerAllAiThinkAndLock;
       window.revealAndCalculateRound = revealAndCalculateRound;
