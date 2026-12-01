@@ -61,6 +61,36 @@
         max-height: calc(100dvh - 42px);
       }
     }
+
+    /* 手機強制橫向電視投影模式（支援無需系統旋轉鎖定即可 16:9 滿版投屏） */
+    body.tv-landscape-cast #in-game-header {
+      display: none !important;
+    }
+    body.tv-landscape-cast #view-projector {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 0.45rem 0.65rem !important;
+      border-radius: 0 !important;
+      z-index: 80 !important;
+      background: #09090b !important;
+    }
+    @media (orientation: portrait) {
+      body.tv-landscape-cast #view-projector {
+        width: 100dvh !important;
+        height: 100vw !important;
+        top: 50% !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) rotate(90deg) !important;
+        transform-origin: center center !important;
+      }
+    }
   </style>
 </head>
 <body class="auction-bg min-h-screen flex flex-col">
@@ -398,6 +428,10 @@
         <span class="font-number text-[11px] sm:text-xs text-zinc-400 hidden sm:inline">
           #<span id="proj-room-code">----</span>
         </span>
+        <button id="btn-proj-tv-landscape" type="button" onclick="toggleTvLandscapeCast()"
+          class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-black shadow transition">
+          📺 橫向電視投影
+        </button>
         <button type="button" onclick="toggleProjectorFullscreen()"
           class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[11px] font-bold text-amber-300 transition">
           ⛶ 全螢幕
@@ -434,7 +468,7 @@
       <div class="col-span-4 rounded-2xl bg-zinc-950/95 border border-zinc-800 p-2 sm:p-3 flex flex-col justify-between min-h-0 overflow-hidden">
         <div class="flex items-center justify-between border-b border-zinc-800 pb-1 mb-1 shrink-0">
           <span class="text-[10px] sm:text-xs font-black text-amber-400">📋 各回合得標紀錄 (R1–R19)</span>
-          <span class="text-[10px] text-zinc-400">得標方</span>
+          <span class="text-[10px] text-zinc-400">得標方 / 公開剩餘</span>
         </div>
         <div id="proj-settlement-card" class="hidden mb-1.5 p-2 sm:p-2.5 rounded-xl bg-amber-950/85 border-2 border-amber-400 text-center shrink-0 shadow-lg">
           <div class="text-[10px] sm:text-xs font-bold text-amber-300 tracking-wider">⚡ 本回合結算結果</div>
@@ -573,6 +607,15 @@
         class="px-3.5 py-2.5 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-700/70 text-xs font-bold text-red-300 transition">
         ⚠️ 重新開始整場比賽
       </button>
+    </div>
+
+    <!-- 主持人：各回合得標與公開剩餘時間紀錄 -->
+    <div class="glass-panel rounded-2xl p-4 border border-zinc-800 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-black text-amber-400">📋 各回合得標與公開剩餘時間紀錄 (R1–R19)</span>
+        <span class="text-[11px] text-zinc-400">得標方（公開剩餘時間）</span>
+      </div>
+      <div id="host-history-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2"></div>
     </div>
   </main>
 
@@ -1002,8 +1045,43 @@
       if (!document.fullscreenElement) {
         if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
         else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
       } else {
         if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch (e) {}
+        }
+      }
+    }
+
+    function toggleTvLandscapeCast() {
+      const active = document.body.classList.toggle('tv-landscape-cast');
+      const btn = document.getElementById('btn-proj-tv-landscape');
+      if (btn) {
+        btn.textContent = active ? '✕ 退出橫向投屏' : '📺 橫向電視投影';
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-black shadow transition'
+          : 'px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-black shadow transition';
+      }
+      if (active) {
+        const el = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+        showToast('📺 已開啟橫向電視投影滿版模式（直屏手機亦自動轉為 16:9 橫向）', 'success');
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch (e) {}
+        }
       }
     }
 
@@ -1700,6 +1778,7 @@
         round: gameState.round,
         winner,
         winnerName: winner === 'red' ? gameState.red.name : winner === 'blue' ? gameState.blue.name : '平手',
+        winnerPublicRemaining: winner === 'red' ? gameState.red.publicRemaining : winner === 'blue' ? gameState.blue.publicRemaining : null,
         redBid: rBid,
         blueBid: bBid
       });
@@ -1979,6 +2058,14 @@
       if (session.role === 'player' && view !== 'player') {
         view = 'player';
       }
+      if (view !== 'projector' && document.body.classList.contains('tv-landscape-cast')) {
+        document.body.classList.remove('tv-landscape-cast');
+        const tvBtn = document.getElementById('btn-proj-tv-landscape');
+        if (tvBtn) {
+          tvBtn.textContent = '📺 橫向電視投影';
+          tvBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-black shadow transition';
+        }
+      }
       ['player', 'projector', 'host'].forEach(v => {
         const el = document.getElementById('view-' + v);
         const tab = document.getElementById('tab-' + v);
@@ -1994,6 +2081,9 @@
     }
 
     function leaveToLobby() {
+      if (document.body.classList.contains('tv-landscape-cast')) {
+        document.body.classList.remove('tv-landscape-cast');
+      }
       if (session.role === 'player' && session.roomCode && session.team) {
         if (taClientConn && taClientConn.open) {
           try { taClientConn.send({ type: 'PLAYER_LEAVE', team: session.team }); } catch (e) {}
@@ -2194,11 +2284,14 @@
               : h.winner === 'blue'
                 ? 'bg-blue-950/75 border-blue-600/80 text-blue-200'
                 : 'bg-zinc-900 border-zinc-700 text-zinc-300';
+            const pubTimeText = h.winner === 'draw'
+              ? '平手'
+              : (typeof h.winnerPublicRemaining === 'number' ? formatTime(h.winnerPublicRemaining) : '得標');
             rows.push(`
               <div class="px-1.5 py-0.5 rounded border ${cls} flex items-center justify-between text-[10px] sm:text-xs font-bold min-h-0 overflow-hidden">
                 <span class="font-number opacity-80 shrink-0">R${r}</span>
                 <span class="truncate mx-1 font-black">${h.winnerName}</span>
-                <span class="font-number text-[10px] opacity-75 shrink-0">${h.winner === 'draw' ? '平手' : '得標'}</span>
+                <span class="font-number text-[10px] sm:text-xs text-amber-300 font-black shrink-0">${pubTimeText}</span>
               </div>
             `);
           } else {
@@ -2211,6 +2304,41 @@
           }
         }
         histGrid.innerHTML = rows.join('');
+      }
+
+      const hostHistGrid = document.getElementById('host-history-grid');
+      if (hostHistGrid) {
+        const hostRows = [];
+        for (let r = 1; r <= 19; r++) {
+          const h = gameState.history.find(item => item.round === r);
+          if (h) {
+            const cls = h.winner === 'red'
+              ? 'bg-red-950/60 border-red-600/70 text-red-200'
+              : h.winner === 'blue'
+                ? 'bg-blue-950/60 border-blue-600/70 text-blue-200'
+                : 'bg-zinc-900 border-zinc-700 text-zinc-300';
+            const pubTimeText = h.winner === 'draw'
+              ? '平手無人得標'
+              : (typeof h.winnerPublicRemaining === 'number' ? `公開剩餘 ${formatTime(h.winnerPublicRemaining)}` : '得標');
+            hostRows.push(`
+              <div class="p-2 rounded-xl border ${cls} flex flex-col justify-between text-xs">
+                <div class="flex items-center justify-between font-bold">
+                  <span class="font-number opacity-80">R${r}</span>
+                  <span class="truncate ml-1 font-black">${h.winnerName}</span>
+                </div>
+                <div class="font-number text-[11px] text-amber-300 font-black mt-1 text-right">${pubTimeText}</div>
+              </div>
+            `);
+          } else {
+            hostRows.push(`
+              <div class="p-2 rounded-xl border border-zinc-800/70 bg-zinc-950/60 flex items-center justify-between text-xs text-zinc-600">
+                <span class="font-number">R${r}</span>
+                <span>--</span>
+              </div>
+            `);
+          }
+        }
+        hostHistGrid.innerHTML = hostRows.join('');
       }
 
       document.getElementById('host-room-code-big').textContent = gameState.roomCode;
@@ -2285,6 +2413,7 @@
       window.copyWaitingInviteUrl = copyWaitingInviteUrl;
       window.copyInviteUrl = copyInviteUrl;
       window.toggleProjectorFullscreen = toggleProjectorFullscreen;
+      window.toggleTvLandscapeCast = toggleTvLandscapeCast;
       window.switchView = switchView;
       window.leaveToLobby = leaveToLobby;
       window.leaveFromFreezeOverlay = leaveFromFreezeOverlay;
