@@ -104,14 +104,8 @@
         margin-bottom: 0.1rem !important;
       }
       #proj-timer-display {
-        font-size: clamp(1.75rem, 6.2vh, 2.35rem) !important;
-        padding: 0.15rem 1.5rem !important;
-      }
-      #proj-notice-display {
-        margin-top: 0.15rem !important;
-        min-height: 14px !important;
-        font-size: 0.7rem !important;
-        line-height: 1.2 !important;
+        font-size: clamp(2.4rem, 11vh, 3.6rem) !important;
+        padding: 0.2rem 2.25rem !important;
       }
       #proj-players-grid {
         grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -191,17 +185,12 @@
       margin-bottom: 0.15rem !important;
     }
     body.sc-tv-landscape #proj-timer-label {
-      font-size: 0.6rem !important;
+      font-size: 0.65rem !important;
       margin-bottom: 0.15rem !important;
     }
     body.sc-tv-landscape #proj-timer-display {
-      font-size: 2.15rem !important;
-      padding: 0.2rem 1.75rem !important;
-    }
-    body.sc-tv-landscape #proj-notice-display {
-      margin-top: 0.15rem !important;
-      min-height: 16px !important;
-      font-size: 0.75rem !important;
+      font-size: clamp(2.6rem, 12vh, 4rem) !important;
+      padding: 0.25rem 2.5rem !important;
     }
     body.sc-tv-landscape #proj-players-grid {
       grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -691,11 +680,11 @@
     <!-- 中央大倒數計時器（加大尺寸顯示） -->
     <div id="proj-timer-wrap" class="relative z-10 my-1.5 flex flex-col items-center justify-center shrink-0">
       <div id="proj-timer-label" class="text-xs sm:text-sm font-bold text-zinc-400 uppercase tracking-[0.3em] mb-1.5">SOLITARY CONFINEMENT TIMER</div>
-      <div id="proj-timer-display" class="beige-card-box font-number text-6xl sm:text-8xl lg:text-9xl font-black px-12 sm:px-20 py-3.5 sm:py-5 rounded-sm tracking-widest shadow-2xl leading-none">
+    <!-- 中央大倒數計時器（移除下方提示句並大幅放大時間顯示） -->
+    <div id="proj-timer-wrap" class="relative z-10 my-2 flex flex-col items-center justify-center shrink-0">
+      <div id="proj-timer-label" class="text-xs sm:text-sm font-bold text-zinc-400 uppercase tracking-[0.3em] mb-1.5">SOLITARY CONFINEMENT TIMER</div>
+      <div id="proj-timer-display" class="beige-card-box font-number text-7xl sm:text-9xl lg:text-[10rem] font-black px-14 sm:px-24 py-4 sm:py-6 rounded-sm tracking-widest shadow-2xl leading-none">
         08:00
-      </div>
-      <div id="proj-notice-display" class="text-xs sm:text-base font-bold text-amber-300 mt-2.5 text-center min-h-[22px]">
-        等待所有存活玩家確認花式並按下「準備」
       </div>
     </div>
 
@@ -2895,7 +2884,6 @@
       document.getElementById('proj-room-code').textContent = gameState.roomCode;
       document.getElementById('proj-alive-total').textContent = alivePlayers.length;
       document.getElementById('proj-timer-display').textContent = formatTimeMMSS(gameState.secondsLeft);
-      document.getElementById('proj-notice-display').textContent = gameState.roundNotice || '';
 
       const phaseBadge = document.getElementById('proj-phase-badge');
       if (gameState.phase === 'confirm_identity') {
