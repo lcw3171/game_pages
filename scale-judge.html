@@ -8,10 +8,10 @@
   <meta name="theme-color" content="#09090b" />
   <title>♦ 天秤審判 — 心理博弈對戰系統</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Noto Sans TC', sans-serif;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
       background-color: #09090b;
       color: #f4f4f5;
       overflow-x: hidden;
@@ -20,29 +20,33 @@
     .font-title { font-family: 'Cinzel', 'Noto Sans TC', serif; }
     .font-number { font-family: 'JetBrains Mono', monospace; }
     .hidden { display: none !important; }
-    button { touch-action: manipulation; cursor: pointer; }
-    button * { pointer-events: none; }
+    button {
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    button * {
+      pointer-events: none;
+    }
 
     .diamond-bg {
       background-image:
-        radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.16), transparent 60%),
-        radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.08), transparent 50%),
+        radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.16), transparent 55%),
         linear-gradient(to bottom, #09090b, #050507);
     }
 
     .scale-blueprint-bg {
-      background-color: #0b0b0c;
+      background-color: #0d0e11;
       background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
       background-size: 36px 36px;
     }
 
     .beige-card-box {
-      background-color: #d6cfc2;
-      color: #141413;
-      border: 2px solid #9c9588;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 24px rgba(0, 0, 0, 0.65);
+      background: linear-gradient(180deg, #dcd5c7 0%, #cfc6b4 100%);
+      border: 2px solid #8a8170;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.45), 0 4px 12px rgba(0,0,0,0.65);
+      color: #18181b;
     }
 
     .glass-panel {
@@ -61,23 +65,190 @@
     }
     .num-btn.selected {
       background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #000;
-      font-weight: 900;
-      border-color: #fbbf24;
-      box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+      color: #09090b;
+      border-color: #fef3c7;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
+      font-weight: 800;
     }
     .num-btn.locked-choice {
       background: linear-gradient(135deg, #dc2626, #991b1b);
-      color: #fff;
-      font-weight: 900;
-      border-color: #f87171;
-      box-shadow: 0 0 18px rgba(220, 38, 38, 0.65);
+      color: #ffffff;
+      border-color: #fca5a5;
+      box-shadow: 0 0 18px rgba(220, 38, 38, 0.6);
     }
 
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #09090b; }
-    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    /* 手機打橫時自動放大頭像並填滿整個螢幕高度，確保全員卡片與答案框完整顯示不需捲動 */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #game-main-header {
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+      }
+      #view-projector {
+        padding: 0.4rem 0.75rem !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        height: calc(100dvh - 42px) !important;
+        max-height: calc(100dvh - 42px) !important;
+        overflow: hidden !important;
+        border-radius: 0 !important;
+      }
+      #view-projector #proj-players-grid {
+        flex: 1 1 auto !important;
+        align-items: center !important;
+        gap: 0.65rem !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      #view-projector .proj-card-header {
+        max-width: min(19vw, 31dvh, 190px) !important;
+        min-height: 22px !important;
+        margin-bottom: 0.2rem !important;
+      }
+      #view-projector .proj-card-avatar {
+        max-width: min(19vw, 31dvh, 190px) !important;
+      }
+      #view-projector .proj-card-name {
+        font-size: clamp(0.85rem, 2.2vw, 1.25rem) !important;
+        margin-top: 0.2rem !important;
+      }
+      #view-projector .proj-card-box {
+        max-width: min(19vw, 31dvh, 190px) !important;
+        height: clamp(2.2rem, 9dvh, 3.2rem) !important;
+        margin-top: 0.2rem !important;
+      }
+      #view-projector .proj-footer-box {
+        margin-top: 0.15rem !important;
+        padding-top: 0.1rem !important;
+      }
+      #view-projector #proj-target-display {
+        font-size: clamp(1.5rem, 5dvh, 2.2rem) !important;
+        padding: 0.15rem 1.35rem !important;
+        min-width: 120px !important;
+      }
+    }
+
+    /* 手機強制橫向電視投影模式（即使直拿手機亦可 16:9 滿版投屏，頭像飽滿放大） */
+    body.tv-landscape-cast #game-main-header {
+      display: none !important;
+    }
+    body.tv-landscape-cast #view-projector {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 0.55rem 0.9rem !important;
+      border-radius: 0 !important;
+      z-index: 80 !important;
+      overflow: hidden !important;
+    }
+    body.tv-landscape-cast #view-projector #proj-players-grid {
+      flex: 1 1 auto !important;
+      align-items: center !important;
+      gap: 0.75rem !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    body.tv-landscape-cast #view-projector .proj-card-header {
+      max-width: min(18vw, 32dvh, 210px) !important;
+      min-height: 24px !important;
+      margin-bottom: 0.2rem !important;
+    }
+    body.tv-landscape-cast #view-projector .proj-card-avatar {
+      max-width: min(18vw, 32dvh, 210px) !important;
+    }
+    body.tv-landscape-cast #view-projector .proj-card-name {
+      font-size: clamp(0.95rem, 2.1vw, 1.35rem) !important;
+      margin-top: 0.25rem !important;
+    }
+    body.tv-landscape-cast #view-projector .proj-card-box {
+      max-width: min(18vw, 32dvh, 210px) !important;
+      height: clamp(2.4rem, 9.5dvh, 3.5rem) !important;
+      margin-top: 0.25rem !important;
+    }
+    body.tv-landscape-cast #view-projector .proj-footer-box {
+      margin-top: 0.2rem !important;
+      padding-top: 0.15rem !important;
+    }
+    body.tv-landscape-cast #view-projector #proj-target-display {
+      font-size: clamp(1.65rem, 5.5dvh, 2.5rem) !important;
+      padding: 0.2rem 1.5rem !important;
+      min-width: 130px !important;
+    }
+    @media (orientation: portrait) {
+      body.tv-landscape-cast #view-projector {
+        width: 100dvh !important;
+        height: 100vw !important;
+        top: 50% !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: auto !important;
+        transform: translate(-50%, -50%) rotate(90deg) !important;
+        transform-origin: center center !important;
+      }
+      body.tv-landscape-cast #view-projector .proj-card-header,
+      body.tv-landscape-cast #view-projector .proj-card-avatar,
+      body.tv-landscape-cast #view-projector .proj-card-box {
+        max-width: min(18dvh, 32vw, 200px) !important;
+      }
+    }
+
+    /* 電腦端一鍵模擬手機橫屏 (844x390) 預覽框 */
+    body.mobile-landscape-sim {
+      background: #030304 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    body.mobile-landscape-sim #game-main-header {
+      display: none !important;
+    }
+    body.mobile-landscape-sim #view-projector {
+      width: min(96vw, 844px) !important;
+      height: min(88vh, 390px) !important;
+      max-width: 844px !important;
+      max-height: 390px !important;
+      margin: auto !important;
+      padding: 0.45rem 0.75rem !important;
+      border: 3px solid #f59e0b !important;
+      border-radius: 1.25rem !important;
+      box-shadow: 0 0 60px rgba(245, 158, 11, 0.35) !important;
+      overflow: hidden !important;
+    }
+    body.mobile-landscape-sim #view-projector #proj-players-grid {
+      flex: 1 1 auto !important;
+      align-items: center !important;
+      gap: 0.6rem !important;
+      padding: 0 !important;
+    }
+    body.mobile-landscape-sim #view-projector .proj-card-header,
+    body.mobile-landscape-sim #view-projector .proj-card-avatar,
+    body.mobile-landscape-sim #view-projector .proj-card-box {
+      max-width: 122px !important;
+    }
+    body.mobile-landscape-sim #view-projector .proj-card-header {
+      min-height: 20px !important;
+      margin-bottom: 0.15rem !important;
+    }
+    body.mobile-landscape-sim #view-projector .proj-card-name {
+      font-size: 0.9rem !important;
+      margin-top: 0.15rem !important;
+    }
+    body.mobile-landscape-sim #view-projector .proj-card-box {
+      height: 2.25rem !important;
+      margin-top: 0.15rem !important;
+    }
+    body.mobile-landscape-sim #view-projector .proj-footer-box {
+      margin-top: 0.15rem !important;
+      padding-top: 0.1rem !important;
+    }
+    body.mobile-landscape-sim #view-projector #proj-target-display {
+      font-size: 1.55rem !important;
+      padding: 0.15rem 1.25rem !important;
+      min-width: 115px !important;
+    }
   </style>
 </head>
 <body class="diamond-bg min-h-screen flex flex-col">
@@ -485,12 +656,20 @@
         <span id="proj-rule-prec" class="px-2.5 py-1 rounded bg-zinc-900/60 border border-zinc-800 text-zinc-500 font-bold">
           精準重擊 (≤3人)
         </span>
+        <button id="btn-scale-mobile-sim" type="button" onclick="toggleMobileLandscapeSim()"
+          class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 font-bold transition">
+          📱 模擬手機橫屏
+        </button>
+        <button id="btn-scale-tv-landscape" type="button" onclick="toggleScaleTvLandscape()"
+          class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-black shadow transition">
+          📺 橫向電視投影
+        </button>
       </div>
     </div>
 
     <div id="proj-players-grid" class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 my-auto py-2"></div>
 
-    <div class="relative z-10 mt-4 pt-3 flex flex-col items-center">
+    <div class="proj-footer-box relative z-10 mt-4 pt-3 flex flex-col items-center">
       <div id="proj-notice-display" class="text-xs sm:text-sm font-bold text-amber-300 mb-2 text-center min-h-[20px]">
         等待所有存活參賽者完成鎖定
       </div>
@@ -713,7 +892,17 @@
       try {
         const raw = localStorage.getItem(LOCAL_ROOMS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === 'object' ? parsed : {};
+        if (!parsed || typeof parsed !== 'object') return {};
+        const now = Date.now();
+        let changed = false;
+        Object.keys(parsed).forEach(k => {
+          if (!parsed[k] || now - (parsed[k].updatedAt || 0) > 3 * 60 * 60 * 1000) {
+            delete parsed[k];
+            changed = true;
+          }
+        });
+        if (changed) writeLocalRoomsMap(parsed);
+        return parsed;
       } catch (e) {
         return {};
       }
@@ -1214,11 +1403,13 @@
         syncFreezeOverlayFromState(data.freezeState);
 
         if (data.status === 'waiting') {
+          if ((data.roomCode || '').toUpperCase() !== (lobbyState.roomCode || '').toUpperCase()) return;
           document.getElementById('lobby-step-select').classList.add('hidden');
           document.getElementById('lobby-step-join').classList.add('hidden');
           document.getElementById('lobby-step-waiting').classList.remove('hidden');
           renderWaitingRoom();
         } else if (data.status === 'playing' && data.gameState) {
+          if ((data.gameState.roomCode || '').toUpperCase() !== (lobbyState.roomCode || '').toUpperCase()) return;
           const lobbyEl = document.getElementById('view-lobby');
           const isCurrentlyInLobby = lobbyEl ? !lobbyEl.classList.contains('hidden') : false;
           if (isCurrentlyInLobby) {
@@ -2030,7 +2221,9 @@
     }
 
     window.addEventListener('pagehide', () => {
-      if (!lobbyState.isHost && clientConnection && clientConnection.open) {
+      if (lobbyState.isHost && !lobbyState.isCoHostClient && lobbyState.roomCode) {
+        unregisterLocalRoom(lobbyState.roomCode);
+      } else if (!lobbyState.isHost && clientConnection && clientConnection.open) {
         try {
           clientConnection.send({ type: 'LEAVE_LOBBY', uid: myPlayerUid });
         } catch (e) {}
@@ -2149,11 +2342,10 @@
         modal.classList.remove('hidden', 'pointer-events-none');
         modal.style.display = 'flex';
       }
-      if (input) setTimeout(() => input.focus(), 50);
+      if (input) input.focus();
     }
 
     function closePasswordModal() {
-      pendingTargetView = null;
       const modal = document.getElementById('password-modal');
       if (modal) {
         modal.classList.add('hidden', 'pointer-events-none');
@@ -2163,19 +2355,62 @@
 
     function verifyPassword() {
       const input = document.getElementById('host-password-input');
-      const val = (input ? input.value : '').trim();
+      const val = input ? input.value.trim() : '';
       if (val === '1234') {
         authPasscodeVerified = true;
-        const target = pendingTargetView || 'host';
         closePasswordModal();
-        switchMainView(target);
-        showToast('✅ 主持權限驗證成功', 'success');
+        switchMainView(pendingTargetView || 'host');
       } else {
-        showToast('❌ 密碼錯誤（預設為 1234）', 'error');
-        if (input) {
-          input.value = '';
-          input.focus();
+        showToast('密碼錯誤！預設密碼為 1234', 'error');
+      }
+    }
+
+    function toggleScaleTvLandscape() {
+      document.body.classList.remove('mobile-landscape-sim');
+      const simBtn = document.getElementById('btn-scale-mobile-sim');
+      if (simBtn) simBtn.textContent = '📱 模擬手機橫屏';
+      const active = document.body.classList.toggle('tv-landscape-cast');
+      const btn = document.getElementById('btn-scale-tv-landscape');
+      if (btn) {
+        btn.textContent = active ? '✕ 退出橫向投屏' : '📺 橫向電視投影';
+        btn.className = active
+          ? 'px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white font-black shadow transition'
+          : 'px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-black shadow transition';
+      }
+      if (active) {
+        const el = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
         }
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+        showToast('📺 已開啟橫向電視投影滿版模式（所有玩家頭像已放大填滿畫面）', 'success');
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch (e) {}
+        }
+      }
+    }
+
+    function toggleMobileLandscapeSim() {
+      document.body.classList.remove('tv-landscape-cast');
+      const tvBtn = document.getElementById('btn-scale-tv-landscape');
+      if (tvBtn) {
+        tvBtn.textContent = '📺 橫向電視投影';
+        tvBtn.className = 'px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-black shadow transition';
+      }
+      const active = document.body.classList.toggle('mobile-landscape-sim');
+      const btn = document.getElementById('btn-scale-mobile-sim');
+      if (btn) {
+        btn.textContent = active ? '✕ 關閉手機模擬' : '📱 模擬手機橫屏';
+      }
+      if (active) {
+        showToast('📱 已切換為手機打橫 (844×390) 預覽尺寸，可即時檢查投屏比例', 'info');
       }
     }
 
@@ -2183,6 +2418,16 @@
       if ((viewName === 'host' || viewName === 'projector' || viewName === 'ai') && !authPasscodeVerified && !lobbyState.isHost) {
         openPasswordModal(viewName);
         return;
+      }
+      if (viewName !== 'projector') {
+        document.body.classList.remove('tv-landscape-cast', 'mobile-landscape-sim');
+        const tvBtn = document.getElementById('btn-scale-tv-landscape');
+        if (tvBtn) {
+          tvBtn.textContent = '📺 橫向電視投影';
+          tvBtn.className = 'px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-black shadow transition';
+        }
+        const simBtn = document.getElementById('btn-scale-mobile-sim');
+        if (simBtn) simBtn.textContent = '📱 模擬手機橫屏';
       }
       const views = ['player', 'projector', 'host', 'ai'];
       views.forEach(v => {
@@ -2789,14 +3034,14 @@
 
       const grid = document.getElementById('proj-players-grid');
       const colsClass = {
-        5: 'grid-cols-2 sm:grid-cols-5',
-        6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6',
-        7: 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-7',
-        8: 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-8',
-        9: 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-9',
-        10: 'grid-cols-2 sm:grid-cols-5 lg:grid-cols-10'
-      }[gameState.maxPlayers] || 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-8';
-      grid.className = `relative z-10 grid ${colsClass} gap-3 sm:gap-5 my-auto py-2`;
+        5: 'grid-cols-5',
+        6: 'grid-cols-6',
+        7: 'grid-cols-7',
+        8: 'grid-cols-4 sm:grid-cols-8',
+        9: 'grid-cols-5 sm:grid-cols-9',
+        10: 'grid-cols-5 sm:grid-cols-10'
+      }[gameState.maxPlayers] || 'grid-cols-4 sm:grid-cols-8';
+      grid.className = `relative z-10 grid ${colsClass} gap-3 sm:gap-5 my-auto py-2 items-center`;
 
       grid.innerHTML = gameState.players.map(p => {
         const isWinner = gameState.phase === 'revealed' && gameState.winnerIds.includes(p.id);
@@ -2812,41 +3057,41 @@
 
         let numberBoxContent = '';
         if (p.eliminated) {
-          numberBoxContent = `<span class="font-number text-xl sm:text-2xl font-black text-red-700 tracking-widest">OUT</span>`;
+          numberBoxContent = `<span class="font-number text-lg sm:text-2xl font-black text-red-700 tracking-widest">OUT</span>`;
         } else if (gameState.phase === 'revealed') {
           numberBoxContent = `
-            <span class="font-number text-3xl sm:text-5xl font-black ${isInvalid ? 'line-through opacity-50' : ''}">
+            <span class="font-number text-2xl sm:text-5xl font-black ${isInvalid ? 'line-through opacity-50' : ''}">
               ${p.choice !== null ? p.choice : '--'}
             </span>
           `;
         } else {
           numberBoxContent = p.locked
-            ? `<span class="font-number text-lg sm:text-xl font-black text-emerald-950 tracking-wider">LOCK</span>`
+            ? `<span class="font-number text-base sm:text-xl font-black text-emerald-950 tracking-wider">LOCK</span>`
             : `<span class="font-number text-sm sm:text-base font-bold text-stone-600">...</span>`;
         }
 
         return `
-          <div class="flex flex-col items-center relative transition-all
+          <div class="flex flex-col items-center relative transition-all w-full
             ${p.eliminated ? 'opacity-35 grayscale' : ''}">
 
-            <div class="w-full max-w-[160px] flex items-end justify-between mb-1.5 min-h-[34px]">
+            <div class="proj-card-header w-full max-w-[210px] flex items-end justify-between mb-1.5 min-h-[34px]">
               <div>
-                ${isWinner ? '<span class="font-number text-xl sm:text-3xl font-black text-white tracking-tight leading-none">WIN</span>' : ''}
+                ${isWinner ? '<span class="font-number text-lg sm:text-3xl font-black text-white tracking-tight leading-none">WIN</span>' : ''}
               </div>
               <div class="text-right leading-none flex items-baseline gap-0.5">
-                <span class="font-number text-2xl sm:text-3xl font-black ${scoreColor}">${p.score}</span>
-                <span class="text-2xl sm:text-3xl font-black ${scoreColor}">分</span>
+                <span class="font-number text-xl sm:text-3xl font-black ${scoreColor}">${p.score}</span>
+                <span class="text-lg sm:text-3xl font-black ${scoreColor}">分</span>
               </div>
             </div>
 
-            <div class="w-full max-w-[160px] aspect-square p-1 bg-zinc-900 ${isWinner ? 'border-2 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.65)]' : 'border border-zinc-600'} relative">
+            <div class="proj-card-avatar w-full max-w-[210px] aspect-square p-1 bg-zinc-900 ${isWinner ? 'border-2 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.65)]' : 'border border-zinc-600'} relative">
               <img src="${p.avatar}" alt="${p.name}" class="w-full h-full object-cover" />
               ${isInvalid ? '<div class="absolute inset-0 bg-black/75 flex items-center justify-center text-red-400 font-black text-xs">同數作廢</div>' : ''}
             </div>
 
-            <div class="text-lg sm:text-2xl font-black text-white truncate max-w-[170px] mt-2 tracking-wide drop-shadow">${p.name}</div>
+            <div class="proj-card-name text-base sm:text-2xl font-black text-white truncate max-w-[220px] mt-2 tracking-wide drop-shadow">${p.name}</div>
 
-            <div class="beige-card-box w-full max-w-[160px] h-16 sm:h-20 mt-2 rounded-sm flex items-center justify-center">
+            <div class="proj-card-box beige-card-box w-full max-w-[210px] h-14 sm:h-20 mt-2 rounded-sm flex items-center justify-center">
               ${numberBoxContent}
             </div>
           </div>
@@ -2967,6 +3212,8 @@
       window.startGameFromLobby = startGameFromLobby;
       window.leaveLobbyRoom = leaveLobbyRoom;
       window.copyRoomInviteLink = copyRoomInviteLink;
+      window.toggleScaleTvLandscape = toggleScaleTvLandscape;
+      window.toggleMobileLandscapeSim = toggleMobileLandscapeSim;
       window.switchMainView = switchMainView;
       window.returnToLobby = returnToLobby;
       window.selectNumber = selectNumber;
