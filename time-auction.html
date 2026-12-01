@@ -57,73 +57,74 @@
       #view-projector {
         padding: 0.25rem 0.45rem !important;
         gap: 0.25rem !important;
-        height: calc(100dvh - 38px) !important;
-        max-height: calc(100dvh - 38px) !important;
-        min-height: calc(100dvh - 38px) !important;
+        height: calc(var(--real-vh, 100dvh) - 38px) !important;
+        max-height: calc(var(--real-vh, 100dvh) - 38px) !important;
+        min-height: calc(var(--real-vh, 100dvh) - 38px) !important;
         overflow: hidden !important;
       }
       #proj-top-bar {
         padding: 0.22rem 0.6rem !important;
       }
       #proj-card-red, #proj-card-blue {
-        padding: 0.4rem 0.55rem !important;
+        padding: 0.35rem 0.5rem !important;
       }
       #proj-red-name, #proj-blue-name {
-        font-size: 1rem !important;
+        font-size: 0.95rem !important;
         line-height: 1.15 !important;
       }
       #proj-red-score, #proj-blue-score {
-        font-size: clamp(2.2rem, 11vh, 3.2rem) !important;
-        margin-top: 0.1rem !important;
-        margin-bottom: 0.1rem !important;
+        font-size: clamp(2rem, 10vh, 3rem) !important;
+        margin-top: 0.08rem !important;
+        margin-bottom: 0.08rem !important;
       }
       #proj-red-public-box, #proj-blue-public-box {
-        padding: 0.25rem 0.4rem !important;
+        padding: 0.22rem 0.35rem !important;
       }
       #proj-red-public-time, #proj-blue-public-time {
-        font-size: clamp(1.15rem, 6vh, 1.65rem) !important;
+        font-size: clamp(1.1rem, 5.5vh, 1.55rem) !important;
         margin-top: 0 !important;
       }
       #proj-center-col {
-        padding: 0.3rem 0.4rem !important;
+        padding: 0.28rem 0.38rem !important;
       }
       #proj-history-grid {
-        gap: 0.16rem !important;
+        gap: 0.14rem !important;
       }
       .proj-hist-cell {
         padding-top: 0 !important;
         padding-bottom: 0 !important;
-        font-size: 0.6rem !important;
+        font-size: 0.58rem !important;
         line-height: 1 !important;
       }
     }
 
-    /* 手機強制橫向電視投影模式（直屏鎖定下亦自動旋轉為 16:9 橫向滿版） */
+    /* 手機強制橫向電視投影模式（精準對齊 iPhone 實際可視視窗 innerWidth/innerHeight，絕不裁切上下左右） */
     body.tv-landscape-cast #in-game-header {
       display: none !important;
     }
     body.tv-landscape-cast #view-projector {
       position: fixed !important;
       inset: 0 !important;
-      width: 100vw !important;
-      height: 100dvh !important;
+      width: var(--real-vw, 100vw) !important;
+      height: var(--real-vh, 100dvh) !important;
       max-width: none !important;
       max-height: none !important;
       min-height: 0 !important;
       margin: 0 !important;
       padding: 0.35rem 0.55rem !important;
-      gap: 0.3rem !important;
+      gap: 0.28rem !important;
       border-radius: 0 !important;
       z-index: 80 !important;
       background: #09090b !important;
       overflow: hidden !important;
+      box-sizing: border-box !important;
     }
     @media (orientation: portrait) {
       body.tv-landscape-cast #view-projector {
-        width: 100dvh !important;
-        height: 100vw !important;
-        top: 50% !important;
-        left: 50% !important;
+        width: var(--real-vh, 100dvh) !important;
+        height: var(--real-vw, 100vw) !important;
+        top: calc(var(--real-vh, 100dvh) / 2) !important;
+        left: calc(var(--real-vw, 100vw) / 2) !important;
         right: auto !important;
         bottom: auto !important;
         transform: translate(-50%, -50%) rotate(90deg) !important;
@@ -131,41 +132,41 @@
       }
     }
     body.tv-landscape-cast #proj-top-bar {
-      padding: 0.25rem 0.6rem !important;
+      padding: 0.22rem 0.55rem !important;
     }
     body.tv-landscape-cast #proj-card-red,
     body.tv-landscape-cast #proj-card-blue {
-      padding: 0.45rem 0.6rem !important;
+      padding: 0.35rem 0.5rem !important;
     }
     body.tv-landscape-cast #proj-red-name,
     body.tv-landscape-cast #proj-blue-name {
-      font-size: 1.05rem !important;
+      font-size: 0.95rem !important;
       line-height: 1.15 !important;
     }
     body.tv-landscape-cast #proj-red-score,
     body.tv-landscape-cast #proj-blue-score {
-      font-size: clamp(2.4rem, 12vh, 3.6rem) !important;
-      margin: 0.12rem 0 !important;
+      font-size: 2.35rem !important;
+      margin: 0.08rem 0 !important;
     }
     body.tv-landscape-cast #proj-red-public-box,
     body.tv-landscape-cast #proj-blue-public-box {
-      padding: 0.28rem 0.45rem !important;
+      padding: 0.22rem 0.35rem !important;
     }
     body.tv-landscape-cast #proj-red-public-time,
     body.tv-landscape-cast #proj-blue-public-time {
-      font-size: clamp(1.2rem, 6.2vh, 1.8rem) !important;
+      font-size: 1.25rem !important;
       margin-top: 0 !important;
     }
     body.tv-landscape-cast #proj-center-col {
-      padding: 0.35rem 0.45rem !important;
+      padding: 0.28rem 0.38rem !important;
     }
     body.tv-landscape-cast #proj-history-grid {
-      gap: 0.18rem !important;
+      gap: 0.14rem !important;
     }
     body.tv-landscape-cast .proj-hist-cell {
       padding-top: 0 !important;
       padding-bottom: 0 !important;
-      font-size: 0.62rem !important;
+      font-size: 0.56rem !important;
       line-height: 1 !important;
     }
   </style>
@@ -1200,7 +1201,21 @@
       }
     }
 
+    function syncRealViewportVars() {
+      const vw = window.innerWidth || document.documentElement.clientWidth || 375;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 667;
+      document.documentElement.style.setProperty('--real-vw', `${vw}px`);
+      document.documentElement.style.setProperty('--real-vh', `${vh}px`);
+    }
+    syncRealViewportVars();
+    window.addEventListener('resize', syncRealViewportVars);
+    window.addEventListener('orientationchange', () => {
+      syncRealViewportVars();
+      setTimeout(syncRealViewportVars, 250);
+    });
+
     function toggleTvLandscapeCast() {
+      syncRealViewportVars();
       const active = document.body.classList.toggle('tv-landscape-cast');
       const btn = document.getElementById('btn-proj-tv-landscape');
       if (btn) {
@@ -1218,7 +1233,8 @@
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock('landscape').catch(() => {});
         }
-        showToast('📺 已開啟橫向電視投影滿版模式（直屏手機亦自動轉為 16:9 橫向）', 'success');
+        setTimeout(syncRealViewportVars, 150);
+        showToast('📺 已開啟橫向電視投影滿版模式（已自動對齊 iPhone 螢幕可視範圍）', 'success');
       } else {
         if (document.fullscreenElement && document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
