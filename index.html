@@ -46,101 +46,7 @@
   <!-- 中央三遊戲選擇卡片區 -->
   <main class="max-w-6xl w-full mx-auto my-auto grid grid-cols-1 md:grid-cols-3 gap-6 py-4">
 
-    <!-- 遊戲卡片 1：天秤審判 King of Diamonds -->
-    <div class="card-hover rounded-3xl bg-zinc-900/90 border-2 border-zinc-800 hover:border-red-500/70 p-6 sm:p-7 flex flex-col justify-between shadow-2xl relative overflow-hidden group">
-      <div class="absolute -right-8 -top-8 text-9xl text-red-500/5 font-black select-none pointer-events-none group-hover:text-red-500/10 transition">
-        ♦
-      </div>
-
-      <div class="space-y-4 relative z-10">
-        <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-1 rounded-lg bg-red-950/80 border border-red-700/60 text-red-400 text-[11px] font-black tracking-wider whitespace-nowrap shrink-0">
-            ♦ KING OF DIAMONDS
-          </span>
-          <span class="text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">5 – 10 人局</span>
-        </div>
-
-        <div>
-          <h2 class="text-2xl font-black text-white group-hover:text-red-400 transition">
-            天秤審判
-          </h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
-            全體存活玩家於 <strong class="text-zinc-200">1 – 100</strong> 之間選取數字，貼近全場平均數 <strong class="text-amber-400">× 0.8</strong> 者勝出。隨人數減少將陸續解鎖「同數無效」與「精準重擊」致命規則！
-          </p>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 pt-2 text-center">
-          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
-            <div class="text-[10px] text-zinc-500">起始生命</div>
-            <div class="text-sm font-black text-emerald-400 mt-0.5">10 分</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
-            <div class="text-[10px] text-zinc-500">核心公式</div>
-            <div class="text-sm font-black text-amber-400 mt-0.5">AVG × 0.8</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
-            <div class="text-[10px] text-zinc-500">連線模式</div>
-            <div class="text-sm font-black text-white mt-0.5">P2P 多人房</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="pt-6 mt-6 border-t border-zinc-800/80 flex flex-col sm:flex-row gap-2.5 relative z-10">
-        <a href="scale-judge.html"
-          class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-black text-sm text-center shadow-lg shadow-red-950/50 transition">
-          進入《天秤審判》 →
-        </a>
-      </div>
-    </div>
-
-    <!-- 遊戲卡片 2：時間拍賣 Time Auction -->
-    <div class="card-hover rounded-3xl bg-zinc-900/90 border-2 border-zinc-800 hover:border-amber-500/70 p-6 sm:p-7 flex flex-col justify-between shadow-2xl relative overflow-hidden group">
-      <div class="absolute -right-6 -top-8 text-9xl text-amber-500/5 font-black select-none pointer-events-none group-hover:text-amber-500/10 transition">
-        ⏳
-      </div>
-
-      <div class="space-y-4 relative z-10">
-        <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-1 rounded-lg bg-amber-950/80 border border-amber-700/60 text-amber-400 text-[11px] font-black tracking-wider whitespace-nowrap shrink-0">
-            ⏳ THE DEVIL'S PLAN
-          </span>
-          <span class="text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">雙人 / 兩隊對決</span>
-        </div>
-
-        <div>
-          <h2 class="text-2xl font-black text-white group-hover:text-amber-400 transition">
-            時間拍賣
-          </h2>
-          <p class="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
-            雙方各有 <strong class="text-amber-400">2:00.0</strong> 時間籌碼，共進行 19 回合暗標競投（先達 10 分勝出）。雙人同時按實按鈕觸發計時，<strong class="text-zinc-200">只有得標者才會公開最新剩餘時間</strong>！
-          </p>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 pt-2 text-center">
-          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
-            <div class="text-[10px] text-zinc-500">時間籌碼</div>
-            <div class="text-sm font-black text-amber-400 mt-0.5">2:00.0</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
-            <div class="text-[10px] text-zinc-500">勝利條件</div>
-            <div class="text-sm font-black text-emerald-400 mt-0.5">先達 10 分</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
-            <div class="text-[10px] text-zinc-500">心理機制</div>
-            <div class="text-sm font-black text-white mt-0.5">暗標 / 不競技</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="pt-6 mt-6 border-t border-zinc-800/80 flex flex-col sm:flex-row gap-2.5 relative z-10">
-        <a href="time-auction.html"
-          class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-black font-black text-sm text-center shadow-lg shadow-amber-950/50 transition">
-          進入《時間拍賣》 →
-        </a>
-      </div>
-    </div>
-
-    <!-- 遊戲卡片 3：單人牢房 Jack of Hearts -->
+    <!-- 遊戲卡片 1（左側）：單人牢房 Jack of Hearts -->
     <div class="card-hover rounded-3xl bg-zinc-900/90 border-2 border-zinc-800 hover:border-emerald-500/70 p-6 sm:p-7 flex flex-col justify-between shadow-2xl relative overflow-hidden group">
       <div class="absolute -right-6 -top-8 text-9xl text-emerald-500/5 font-black select-none pointer-events-none group-hover:text-emerald-500/10 transition">
         ♥
@@ -187,6 +93,100 @@
       </div>
     </div>
 
+    <!-- 遊戲卡片 2（中間）：時間拍賣 Time Auction -->
+    <div class="card-hover rounded-3xl bg-zinc-900/90 border-2 border-zinc-800 hover:border-amber-500/70 p-6 sm:p-7 flex flex-col justify-between shadow-2xl relative overflow-hidden group">
+      <div class="absolute -right-6 -top-8 text-9xl text-amber-500/5 font-black select-none pointer-events-none group-hover:text-amber-500/10 transition">
+        ⏳
+      </div>
+
+      <div class="space-y-4 relative z-10">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-amber-950/80 border border-amber-700/60 text-amber-400 text-[11px] font-black tracking-wider whitespace-nowrap shrink-0">
+            ⏳ THE DEVIL'S PLAN
+          </span>
+          <span class="text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">雙人 / 兩隊對決</span>
+        </div>
+
+        <div>
+          <h2 class="text-2xl font-black text-white group-hover:text-amber-400 transition">
+            時間拍賣
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
+            雙方各有 <strong class="text-amber-400">2:00.0</strong> 時間籌碼，共進行 19 回合暗標競投（先達 10 分勝出）。雙人同時按實按鈕觸發計時，<strong class="text-zinc-200">只有得標者才會公開最新剩餘時間</strong>！
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-2 text-center">
+          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">時間籌碼</div>
+            <div class="text-sm font-black text-amber-400 mt-0.5">2:00.0</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">勝利條件</div>
+            <div class="text-sm font-black text-emerald-400 mt-0.5">先達 10 分</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">心理機制</div>
+            <div class="text-sm font-black text-white mt-0.5">暗標 / 不競技</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 mt-6 border-t border-zinc-800/80 flex flex-col sm:flex-row gap-2.5 relative z-10">
+        <a href="time-auction.html"
+          class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-black font-black text-sm text-center shadow-lg shadow-amber-950/50 transition">
+          進入《時間拍賣》 →
+        </a>
+      </div>
+    </div>
+
+    <!-- 遊戲卡片 3（右側）：天秤審判 King of Diamonds -->
+    <div class="card-hover rounded-3xl bg-zinc-900/90 border-2 border-zinc-800 hover:border-red-500/70 p-6 sm:p-7 flex flex-col justify-between shadow-2xl relative overflow-hidden group">
+      <div class="absolute -right-8 -top-8 text-9xl text-red-500/5 font-black select-none pointer-events-none group-hover:text-red-500/10 transition">
+        ♦
+      </div>
+
+      <div class="space-y-4 relative z-10">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-red-950/80 border border-red-700/60 text-red-400 text-[11px] font-black tracking-wider whitespace-nowrap shrink-0">
+            ♦ KING OF DIAMONDS
+          </span>
+          <span class="text-xs font-bold text-zinc-400 whitespace-nowrap shrink-0">5 – 10 人局</span>
+        </div>
+
+        <div>
+          <h2 class="text-2xl font-black text-white group-hover:text-red-400 transition">
+            天秤審判
+          </h2>
+          <p class="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
+            全體存活玩家於 <strong class="text-zinc-200">1 – 100</strong> 之間選取數字，貼近全場平均數 <strong class="text-amber-400">× 0.8</strong> 者勝出。隨人數減少將陸續解鎖「同數無效」與「精準重擊」致命規則！
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-2 text-center">
+          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">起始生命</div>
+            <div class="text-sm font-black text-emerald-400 mt-0.5">10 分</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">核心公式</div>
+            <div class="text-sm font-black text-amber-400 mt-0.5">AVG × 0.8</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-800">
+            <div class="text-[10px] text-zinc-500">連線模式</div>
+            <div class="text-sm font-black text-white mt-0.5">P2P 多人房</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-6 mt-6 border-t border-zinc-800/80 flex flex-col sm:flex-row gap-2.5 relative z-10">
+        <a href="scale-judge.html"
+          class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-black text-sm text-center shadow-lg shadow-red-950/50 transition">
+          進入《天秤審判》 →
+        </a>
+      </div>
+    </div>
+
   </main>
 
   <!-- 底部操作說明提示 -->
@@ -195,7 +195,6 @@
   </footer>
 
   <script>
-    // 確保在正常網站部署與預覽環境中，點擊卡片都能順利跳轉至對應遊戲頁面
     (function setupGameCardNavigation() {
       const links = document.querySelectorAll('a[href$=".html"]');
       links.forEach((link) => {
@@ -203,7 +202,6 @@
           const targetHref = link.getAttribute('href');
           if (!targetHref) return;
 
-          // 若處於預覽沙盒（srcdoc / blob / data URL 無法直接解析相對路徑檔案）
           const isPreviewSandbox =
             window.location.protocol === 'about:' ||
             window.location.protocol === 'blob:' ||
@@ -212,7 +210,6 @@
 
           if (isPreviewSandbox) {
             e.preventDefault();
-            // 通知父視窗或顯示提示，方便預覽環境切換右側檔案分頁
             try {
               window.parent.postMessage({ type: 'NAVIGATE_ARTIFACT', target: targetHref }, '*');
             } catch (err) {}
@@ -223,7 +220,6 @@
             document.body.appendChild(toast);
             setTimeout(() => toast.remove(), 4000);
           }
-          // 一般網站環境（http / https / file）則執行原生 <a href="solitary-cell.html"> 直接跳轉
         });
       });
     })();
