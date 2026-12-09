@@ -1739,6 +1739,11 @@
             conn.on('data', (msg) => {
               if (msg && msg.type === 'SYNC_STATE' && msg.state) {
                 if ((msg.state.roomCode || '').toUpperCase() !== rawCode) return;
+                if (session.team && gameState && msg.state.round !== gameState.round) {
+                  localHold.passIntent = false;
+                  localHold.releasedRound = null;
+                  localHold.lockedBid = null;
+                }
                 if (session.team && !localHold.active && localHold.releasedRound === msg.state.round && msg.state[session.team]) {
                   if (localHold.passIntent) {
                     msg.state[session.team].passIntent = true;
@@ -1811,6 +1816,11 @@
             }
             if (ev.data.type === 'SYNC_STATE' && ev.data.state) {
               const incomingState = ev.data.state;
+              if (session.team && gameState && incomingState.round !== gameState.round) {
+                localHold.passIntent = false;
+                localHold.releasedRound = null;
+                localHold.lockedBid = null;
+              }
               if (session.team && !localHold.active && localHold.releasedRound === incomingState.round && incomingState[session.team]) {
                 if (localHold.passIntent) {
                   incomingState[session.team].passIntent = true;
@@ -2416,6 +2426,10 @@
       }
       localHold.active = false;
       localHold.team = null;
+      localHold.startedAt = 0;
+      localHold.releasedRound = null;
+      localHold.lockedBid = null;
+      localHold.passIntent = false;
       cleanupNetwork();
       session.role = null;
       session.team = null;
@@ -2426,9 +2440,17 @@
       backToRoleStep();
     }
 
+    let lastRenderRound = null;
+
     function renderAllUI() {
       if (!gameState) return;
       const now = Date.now();
+      if (lastRenderRound !== null && gameState.round !== lastRenderRound) {
+        localHold.passIntent = false;
+        localHold.releasedRound = null;
+        localHold.lockedBid = null;
+      }
+      lastRenderRound = gameState.round;
       if (session.role !== 'cohost') {
         syncFreezeStateFromSnapshot(gameState.freezeState);
       }
@@ -2448,8 +2470,12 @@
           const isRoundLockedOrDone = gameState.phase === 'result' || gameState.phase === 'gameover';
           passToggleEl.disabled = isRoundLockedOrDone;
           if (!isRoundLockedOrDone) {
+            if (!me.passIntent && gameState.phase === 'waiting' && !me.lockedOut) {
+              localHold.passIntent = false;
+            }
             passToggleEl.checked = Boolean(me.passIntent || localHold.passIntent);
           } else {
+            localHold.passIntent = false;
             passToggleEl.checked = false;
           }
         }
@@ -2794,6 +2820,11 @@
           try {
             const parsed = JSON.parse(ev.newValue);
             if (parsed) {
+              if (session.team && gameState && parsed.round !== gameState.round) {
+                localHold.passIntent = false;
+                localHold.releasedRound = null;
+                localHold.lockedBid = null;
+              }
               if (session.team && !localHold.active && localHold.releasedRound === parsed.round && parsed[session.team]) {
                 if (parsed[session.team].holding || !parsed[session.team].lockedOut) {
                   parsed[session.team].holding = false;
