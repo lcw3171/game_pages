@@ -535,7 +535,7 @@
       <div id="proj-center-col" class="col-span-4 rounded-2xl bg-zinc-950/95 border border-zinc-800 p-2 sm:p-3 flex flex-col justify-between min-h-0 overflow-hidden">
         <div class="flex items-center justify-between border-b border-zinc-800 pb-1 mb-1 shrink-0">
           <span class="text-[10px] sm:text-xs font-black text-amber-400">📋 各回合得標紀錄 (R1–R19)</span>
-          <span class="text-[10px] text-zinc-400">得標方 / 公開剩餘</span>
+          <span class="text-[10px] text-zinc-400">得標方 / 得標用時</span>
         </div>
         <div id="proj-settlement-card" class="hidden mb-1.5 p-2 sm:p-2.5 rounded-xl bg-amber-950/85 border-2 border-amber-400 text-center shrink-0 shadow-lg">
           <div class="text-[10px] sm:text-xs font-bold text-amber-300 tracking-wider">⚡ 本回合結算結果</div>
@@ -674,8 +674,8 @@
 
     <div class="glass-panel rounded-2xl p-4 border border-zinc-800 space-y-2.5">
       <div class="flex items-center justify-between">
-        <span class="text-xs sm:text-sm font-black text-amber-400">📋 各回合得標與公開剩餘時間紀錄 (R1–R19)</span>
-        <span class="text-[11px] text-zinc-400">得標方（公開剩餘時間）</span>
+        <span class="text-xs sm:text-sm font-black text-amber-400">📋 各回合得標與用時紀錄 (R1–R19)</span>
+        <span class="text-[11px] text-zinc-400">得標方（所用競投時間）</span>
       </div>
       <div id="host-history-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2"></div>
     </div>
@@ -2088,20 +2088,21 @@
         winner = 'red';
         gameState.red.score += 1;
         gameState.red.publicRemaining = gameState.red.remaining;
-        resultDesc = `🏆 ${gameState.red.name} 得標（+1 分 · 公開剩餘 ${formatTime(gameState.red.publicRemaining)}）`;
+        resultDesc = `🏆 ${gameState.red.name} 得標（用 ${rBid.toFixed(1)}s · 公開剩餘 ${formatTime(gameState.red.publicRemaining)}）`;
       } else if (bBid > rBid) {
         winner = 'blue';
         gameState.blue.score += 1;
         gameState.blue.publicRemaining = gameState.blue.remaining;
-        resultDesc = `🏆 ${gameState.blue.name} 得標（+1 分 · 公開剩餘 ${formatTime(gameState.blue.publicRemaining)}）`;
+        resultDesc = `🏆 ${gameState.blue.name} 得標（用 ${bBid.toFixed(1)}s · 公開剩餘 ${formatTime(gameState.blue.publicRemaining)}）`;
       } else {
-        resultDesc = `⚖️ 雙方出價相同，本回合無人得標`;
+        resultDesc = `⚖️ 雙方出價相同（各 ${rBid.toFixed(1)}s），本回合無人得標`;
       }
 
       gameState.history.push({
         round: gameState.round,
         winner,
         winnerName: winner === 'red' ? gameState.red.name : winner === 'blue' ? gameState.blue.name : '平手',
+        winnerBid: winner === 'red' ? rBid : winner === 'blue' ? bBid : rBid,
         winnerPublicRemaining: winner === 'red' ? gameState.red.publicRemaining : winner === 'blue' ? gameState.blue.publicRemaining : null,
         redBid: rBid,
         blueBid: bBid
@@ -2597,6 +2598,7 @@
         }
       }
 
+      // 投影大螢幕中央紀錄：顯示贏得該回合的隊伍用了多少時間投得
       const histGrid = document.getElementById('proj-history-grid');
       if (histGrid) {
         const rows = [];
@@ -2608,14 +2610,17 @@
               : h.winner === 'blue'
                 ? 'bg-blue-950/75 border-blue-600/80 text-blue-200'
                 : 'bg-zinc-900 border-zinc-700 text-zinc-300';
-            const pubTimeText = h.winner === 'draw'
-              ? '平手'
-              : (typeof h.winnerPublicRemaining === 'number' ? formatTime(h.winnerPublicRemaining) : '得標');
+            const usedBidVal = typeof h.winnerBid === 'number'
+              ? h.winnerBid
+              : (h.winner === 'red' ? h.redBid : h.winner === 'blue' ? h.blueBid : null);
+            const bidTimeText = h.winner === 'draw'
+              ? (typeof usedBidVal === 'number' ? `平手 (${usedBidVal.toFixed(1)}s)` : '平手')
+              : (typeof usedBidVal === 'number' ? `用 ${usedBidVal.toFixed(1)}s` : '得標');
             rows.push(`
               <div class="proj-hist-cell px-1.5 py-0.5 rounded border ${cls} flex items-center justify-between text-[10px] sm:text-xs font-bold min-h-0 overflow-hidden">
                 <span class="font-number opacity-80 shrink-0">R${r}</span>
                 <span class="truncate mx-1 font-black">${h.winnerName}</span>
-                <span class="font-number text-[10px] sm:text-xs text-amber-300 font-black shrink-0">${pubTimeText}</span>
+                <span class="font-number text-[10px] sm:text-xs text-amber-300 font-black shrink-0">${bidTimeText}</span>
               </div>
             `);
           } else {
@@ -2641,16 +2646,19 @@
               : h.winner === 'blue'
                 ? 'bg-blue-950/60 border-blue-600/70 text-blue-200'
                 : 'bg-zinc-900 border-zinc-700 text-zinc-300';
-            const pubTimeText = h.winner === 'draw'
-              ? '平手無人得標'
-              : (typeof h.winnerPublicRemaining === 'number' ? `公開剩餘 ${formatTime(h.winnerPublicRemaining)}` : '得標');
+            const usedBidVal = typeof h.winnerBid === 'number'
+              ? h.winnerBid
+              : (h.winner === 'red' ? h.redBid : h.winner === 'blue' ? h.blueBid : null);
+            const bidTimeText = h.winner === 'draw'
+              ? `平手無人得標${typeof usedBidVal === 'number' ? ` (${usedBidVal.toFixed(1)}s)` : ''}`
+              : (typeof usedBidVal === 'number' ? `用 ${usedBidVal.toFixed(1)} 秒投得` : '得標');
             hostRows.push(`
               <div class="p-2 rounded-xl border ${cls} flex flex-col justify-between text-xs">
                 <div class="flex items-center justify-between font-bold">
                   <span class="font-number opacity-80">R${r}</span>
                   <span class="truncate ml-1 font-black">${h.winnerName}</span>
                 </div>
-                <div class="font-number text-[11px] text-amber-300 font-black mt-1 text-right">${pubTimeText}</div>
+                <div class="font-number text-[11px] text-amber-300 font-black mt-1 text-right">${bidTimeText}</div>
               </div>
             `);
           } else {
